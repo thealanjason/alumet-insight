@@ -296,7 +296,7 @@ def device_class_key(*, include_process_active: bool = False, use_light_mode: bo
 
 def process_active_fill(use_light_mode: bool = False) -> str:
     """Shaded process-window fill that stays visible on both backgrounds."""
-    return "rgba(1, 115, 178, 0.16)" if use_light_mode else "rgba(136, 192, 208, 0.12)"
+    return "rgba(107, 114, 128, 0.07)" if use_light_mode else "rgba(136, 192, 208, 0.12)"
 
 
 def figure_color_theme(use_light_mode: bool = False) -> dict[str, str]:
