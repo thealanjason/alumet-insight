@@ -1122,8 +1122,9 @@ div.rc-slider-mark-text-active {
 }
 
 .theme-light .timeseries-process-legend-swatch {
-    background: rgba(1, 115, 178, 0.4);
-    border-color: rgba(1, 115, 178, 0.75);
+    /* The band's tint over the plot background, so the swatch matches the plots. */
+    background: linear-gradient(rgba(107, 114, 128, 0.07), rgba(107, 114, 128, 0.07)), #f7f8fa;
+    border-color: rgba(107, 114, 128, 0.35);
 }
 
 #timeseries-plot-container {

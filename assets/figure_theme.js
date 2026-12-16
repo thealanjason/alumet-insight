@@ -15,8 +15,9 @@ var FIGURE_THEME = {
     grid: "rgba(31, 41, 55, 0.12)",
     legend: "rgba(255, 255, 255, 0.92)",
     legend_font: "#000000",
-    process_fill: "rgba(1, 115, 178, 0.16)",
+    process_fill: "rgba(107, 114, 128, 0.07)",
     derived_title: "#7E5693",
+    spike: "#1f2937",
   },
   dark: {
     paper: "#252c3e",
@@ -27,6 +28,7 @@ var FIGURE_THEME = {
     legend_font: "#ffffff",
     process_fill: "rgba(136, 192, 208, 0.12)",
     derived_title: "#B48EAD",
+    spike: "white",
   },
 };
 
@@ -179,6 +181,10 @@ function _replaceDeviceColors(text, toLight) {
   return _mapColor(out, _deviceColorMap(toLight));
 }
 
+function _isDeviceColor(color) {
+  return DEVICE_DARK.concat(DEVICE_LIGHT).indexOf(_normHex(color)) !== -1;
+}
+
 function _plotlyAxisId(axisKey) {
   if (axisKey === "yaxis") {
     return "y";
@@ -247,9 +253,15 @@ function _applyThemeToLayout(layout, light, map) {
     }
     axis.gridcolor = theme.grid;
     axis.zerolinecolor = theme.grid;
+    if (axis.spikecolor) {
+      axis.spikecolor = theme.spike;
+    }
     _ensureFont(axis, "tickfont").color = theme.font;
     if (axis.title && typeof axis.title === "object") {
-      _ensureFont(axis.title, "font").color = theme.font;
+      var titleFont = _ensureFont(axis.title, "font");
+      titleFont.color = _isDeviceColor(titleFont.color)
+        ? _replaceDeviceColors(titleFont.color, light)
+        : theme.font;
     }
   });
   var shapes = layout.shapes || [];
@@ -450,11 +462,19 @@ function _colorParts(color) {
   return { r: Number(match[1]), g: Number(match[2]), b: Number(match[3]) };
 }
 
+function _colorAlpha(color) {
+  var match = /^rgba\(.*,\s*([0-9.]+)\s*\)$/i.exec(color);
+  return match ? Number(match[1]) : 1;
+}
+
 function _rgbTuple(parts) {
   return "rgb(" + parts.r + ", " + parts.g + ", " + parts.b + ")";
 }
 
 function _rulesForPairs(scope, pairs) {
+  // Hover boxes are drawn fresh in the current theme, so recoloring would break them.
+  // :where() keeps the specificity of these rules unchanged.
+  var target = scope + " :not(:where(.hoverlayer *))";
   var css = "";
   for (var i = 0; i < pairs.length; i++) {
     var item = pairs[i];
@@ -471,54 +491,54 @@ function _rulesForPairs(scope, pairs) {
     var quoted = _cssColorValue(src);
     if (prop === "fill" || prop === "both") {
       css +=
-        scope +
-        ' [style*="fill: ' +
+        target +
+        '[style*="fill: ' +
         srcRgb +
         '"]{fill:' +
         dstCss +
         " !important}";
       css +=
-        scope +
-        ' [style*="fill:' +
+        target +
+        '[style*="fill:' +
         srcRgb +
         '"]{fill:' +
         dstCss +
         " !important}";
       css +=
-        scope +
-        ' [style*="background: ' +
+        target +
+        '[style*="background: ' +
         srcRgb +
         '"]{background-color:' +
         dstCss +
         " !important}";
       css +=
-        scope +
-        ' [style*="background:' +
+        target +
+        '[style*="background:' +
         srcRgb +
         '"]{background-color:' +
         dstCss +
         " !important}";
       css +=
-        scope + ' [fill="' + quoted + '" i]{fill:' + dstCss + " !important}";
+        target + '[fill="' + quoted + '" i]{fill:' + dstCss + " !important}";
     }
     if (prop === "stroke" || prop === "both") {
       css +=
-        scope +
-        ' [style*="stroke: ' +
+        target +
+        '[style*="stroke: ' +
         srcRgb +
         '"]{stroke:' +
         dstCss +
         " !important}";
       css +=
-        scope +
-        ' [style*="stroke:' +
+        target +
+        '[style*="stroke:' +
         srcRgb +
         '"]{stroke:' +
         dstCss +
         " !important}";
       css +=
-        scope +
-        ' [stroke="' +
+        target +
+        '[stroke="' +
         quoted +
         '" i]{stroke:' +
         dstCss +
@@ -526,20 +546,43 @@ function _rulesForPairs(scope, pairs) {
     }
     if (src.charAt(0) === "#") {
       css +=
-        scope +
-        ' [style*="color:' +
+        target +
+        '[style*="color:' +
         quoted +
         '" i]{color:' +
         dstCss +
         " !important}";
       css +=
-        scope +
-        ' [style*="color: ' +
+        target +
+        '[style*="color: ' +
         quoted +
         '" i]{color:' +
         dstCss +
         " !important}";
     }
+  }
+  return css;
+}
+
+/** Titles use device colors, two of which are also plot line colors in dark mode.
+Matching on text elements lets the device color win over the line color there. */
+function _deviceTextRules(scope, toLight) {
+  var from = toLight ? DEVICE_DARK : DEVICE_LIGHT;
+  var to = toLight ? DEVICE_LIGHT : DEVICE_DARK;
+  var css = "";
+  for (var i = 0; i < from.length; i++) {
+    // Plotly writes a title span as fill:#hex and an axis title as fill: rgb().
+    css +=
+      scope +
+      ' tspan[style*="fill:' +
+      from[i] +
+      '" i],' +
+      scope +
+      ' .infolayer text[style*="fill: ' +
+      _rgbTuple(_colorParts(from[i])) +
+      '"]{fill:' +
+      to[i] +
+      " !important}";
   }
   return css;
 }
@@ -560,6 +603,7 @@ function _ensureThemeStyles() {
     darkScope,
     _tracePairs(false).concat(_structuralPairs(false)),
   );
+  css += _deviceTextRules(lightScope, true) + _deviceTextRules(darkScope, false);
   css +=
     lightScope +
     " .legend text{fill:" +
@@ -569,6 +613,17 @@ function _ensureThemeStyles() {
     darkScope +
     " .legend text{fill:" +
     FIGURE_THEME.dark.legend_font +
+    " !important}";
+  // The fill rules above swap rgb only. The process band's opacity also differs by theme.
+  css +=
+    lightScope +
+    " .shapelayer path{fill-opacity:" +
+    _colorAlpha(FIGURE_THEME.light.process_fill) +
+    " !important}";
+  css +=
+    darkScope +
+    " .shapelayer path{fill-opacity:" +
+    _colorAlpha(FIGURE_THEME.dark.process_fill) +
     " !important}";
   var style = document.createElement("style");
   style.id = "plotly-theme-css";
@@ -658,45 +713,70 @@ function _rgbOf(hex) {
   return "rgb(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ")";
 }
 
-function _detectDomTheme(gd) {
-  var bg = gd.querySelector ? gd.querySelector(".main-svg > .bg") : null;
-  var fill = bg ? _normalizedColor(bg.getAttribute("fill")) : "";
-  if (
-    fill === _normalizedColor(FIGURE_THEME.dark.paper) ||
-    fill === _rgbOf(FIGURE_THEME.dark.paper)
-  ) {
-    return "dark";
+function _themeOfColor(color, key) {
+  var value = _normalizedColor(color);
+  if (!value) {
+    return null;
   }
-  if (
-    fill === _normalizedColor(FIGURE_THEME.light.paper) ||
-    fill === _rgbOf(FIGURE_THEME.light.paper) ||
-    fill === "white" ||
-    fill === "#fff"
-  ) {
-    return "light";
+  var names = ["light", "dark"];
+  for (var i = 0; i < names.length; i++) {
+    var hex = FIGURE_THEME[names[i]][key];
+    if (value === _normalizedColor(hex) || value === _rgbOf(hex)) {
+      return names[i];
+    }
   }
-  return window._plotlyPageTheme || "dark";
+  return null;
 }
 
-function _bindThemePlotEvents() {
-  if (window._plotlyThemeEventsBound) {
+/** Theme whose colors are written in the SVG, before any stylesheet override. */
+function _drawnTheme(gd) {
+  var bg = gd.querySelector(".main-svg .bglayer .bg, .main-svg .plot-bg, .main-svg .bg");
+  return bg && bg.style ? _themeOfColor(bg.style.fill, "plot") : null;
+}
+
+/** Keep the DOM tag true after Plotly redraws, so the stylesheet never recolors new colors.
+
+A resize redraws everything. A zoom redraws the traces but not the background,
+and Dash can send back a layout in the previous theme. Both leave a mix of two
+themes that no single tag describes, so those get one full redraw.
+*/
+function _afterThemePlot(gd) {
+  if (gd._themeRedrawing) {
     return;
   }
-  window._plotlyThemeEventsBound = true;
-  document.addEventListener(
-    "plotly_afterplot",
-    function (evt) {
-      var gd =
-        evt.target && evt.target.closest
-          ? evt.target.closest(".js-plotly-plot")
-          : null;
-      if (!gd) {
-        return;
-      }
-      _setDomTheme(gd, _detectDomTheme(gd));
-    },
-    true,
-  );
+  var page = window._plotlyPageTheme || "dark";
+  var drawn = _drawnTheme(gd);
+  var model = gd.layout
+    ? _themeOfColor(gd.layout.paper_bgcolor, "paper")
+    : null;
+  if ((!drawn || drawn === page) && (!model || model === page)) {
+    _setDomTheme(gd, page);
+    return;
+  }
+  var light = page === "light";
+  gd._themeRedrawing = true;
+  function done() {
+    gd._themeRedrawing = false;
+    // The page may have switched again while this redraw was running.
+    _setDomTheme(gd, _drawnTheme(gd) || page);
+  }
+  try {
+    _syncFigureModel(gd, light, _colorMap(light));
+    window.Plotly.redraw(gd).then(done, done);
+  } catch (err) {
+    done();
+  }
+}
+
+/** Plotly emits plotly_afterplot on the graph itself, not as a DOM event. */
+function _bindThemePlotEvents(gd) {
+  if (typeof gd.on !== "function" || (gd._ev && gd._themeEv === gd._ev)) {
+    return;
+  }
+  gd._themeEv = gd._ev;
+  gd.on("plotly_afterplot", function () {
+    _afterThemePlot(gd);
+  });
 }
 
 window.flushPlotlyThemeGl = _scheduleVisibleGlRedraw;
@@ -707,7 +787,6 @@ window.restylePlotlyTheme = function (useLightMode) {
   var prev = window._plotlyPageTheme;
   window._plotlyPageTheme = next;
   _ensureThemeStyles();
-  _bindThemePlotEvents();
   if (prev === undefined) {
     _tagUntaggedPlots(next);
     return;
@@ -720,6 +799,7 @@ window.restylePlotlyTheme = function (useLightMode) {
   var nodes = document.querySelectorAll(".js-plotly-plot");
   for (var i = 0; i < nodes.length; i++) {
     try {
+      _bindThemePlotEvents(nodes[i]);
       _syncFigureModel(nodes[i], light, map);
     } catch (err) {
       /* Skip this graph and keep going. The stylesheet still recolors it. */
