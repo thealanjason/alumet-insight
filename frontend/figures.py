@@ -17,45 +17,9 @@ from backend.counterdiff import (
 )
 from backend.metrics import MetricOrigin, is_spike_metric, is_step_power_metric
 from backend.transforms import compute_yaxis_ranges, get_time_range_from_df
-from frontend.style import format_device_class_title_html, plot_color_palette, process_active_fill, set_plotly_rgba
+from frontend.style import device_class_color, format_device_class_title_html, process_active_fill, set_plotly_rgba
 
 _WEBGL_COORDINATE_THRESHOLD = 10000
-
-def get_color_palette(n_colors: int, use_light_mode: bool = False) -> List[str]:
-    """Get a theme-aware color palette for n_colors time series."""
-    base = list(plot_color_palette(use_light_mode))
-    if n_colors <= 0 or not base:
-        return []
-    colors: List[str] = []
-    while len(colors) < n_colors:
-        colors.extend(base)
-    return colors[:n_colors]
-
-
-def color_for_metric(
-    metric: str,
-    use_light_mode: bool = False,
-    metric_order: Optional[List[str]] = None,
-) -> str:
-    """
-    Pick a color for a metric name.
-
-    When metric_order is given (typically sorted unique names), colors are
-    assigned in that order so the first N metrics are unique for a palette
-    of size N. After that the palette wraps. The same metric always maps
-    to the same swatch.
-    """
-    palette = list(plot_color_palette(use_light_mode))
-    if not palette:
-        return "#636EFA"
-    if metric_order:
-        try:
-            return palette[list(metric_order).index(metric) % len(palette)]
-        except ValueError:
-            pass
-    # Fallback: stable, process-independent index from the metric name.
-    idx = sum((i + 1) * ord(ch) for i, ch in enumerate(str(metric)))
-    return palette[idx % len(palette)]
 
 def prepare_trace_coordinates(
     df_series: pd.DataFrame, metric_id: str
@@ -241,9 +205,6 @@ def create_all_timeseries_plots(
     x_min = pd.Timestamp(x_min)
     x_max = pd.Timestamp(x_max)
 
-    colors = get_color_palette(n_metrics, use_light_mode)
-    color_map = {metric: colors[i] for i, metric in enumerate(unique_metrics)}
-
     MIN_SUBPLOT_HEIGHT = 145
     SUBPLOT_GAP_PX = 66
     MARGIN_T = 36
@@ -321,7 +282,7 @@ def create_all_timeseries_plots(
         use_webgl = len(x_values) > _WEBGL_COORDINATE_THRESHOLD
         show_markers = show_markers_global and n_pts < 5000
 
-        color = color_map[metric_id]
+        color = device_class_color(str(metric_id), use_light_mode)
         rgba_fill = set_plotly_rgba(color)
 
         ScatterClass = go.Scattergl if use_webgl else go.Scatter

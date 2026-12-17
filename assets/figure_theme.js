@@ -16,7 +16,6 @@ var FIGURE_THEME = {
     legend: "rgba(255, 255, 255, 0.92)",
     legend_font: "#000000",
     process_fill: "rgba(107, 114, 128, 0.07)",
-    derived_title: "#7E5693",
     spike: "#1f2937",
   },
   dark: {
@@ -27,70 +26,29 @@ var FIGURE_THEME = {
     legend: "rgba(37, 44, 62, 0.88)",
     legend_font: "#ffffff",
     process_fill: "rgba(136, 192, 208, 0.12)",
-    derived_title: "#B48EAD",
     spike: "white",
   },
 };
 
-var PLOT_COLORS_DARK = [
-  "#636EFA",
-  "#EF553B",
-  "#00CC96",
-  "#AB63FA",
-  "#FFA15A",
-  "#19D3F3",
-  "#FF6692",
-  "#B6E880",
-  "#FF97FF",
-  "#FECB52",
-  "#88C0D0",
-  "#EBCB8B",
-  "#D08770",
-  "#B48EAD",
+// Same order in both lists: CPU, GPU, Total, Other, then the comparative accents.
+var COLORS_DARK = [
+  "#88C0D0", "#EBCB8B", "#A3BE8C", "#A4AEBC",
+  "#BA96FF", "#DEA7D3", "#D7B3E6", "#FFFFFF",
 ];
-var PLOT_COLORS_LIGHT = [
-  "#3D4ED8",
-  "#C73E2A",
-  "#0A8F6C",
-  "#7B3FD4",
-  "#D97706",
-  "#0E8AAA",
-  "#C43D6E",
-  "#4F7D3B",
-  "#A21CAF",
-  "#B45309",
-  "#3E6B8F",
-  "#A36A00",
-  "#B85C38",
-  "#7E5693",
+var COLORS_LIGHT = [
+  "#0173B2", "#D55E00", "#029E73", "#949494",
+  "#785EF0", "#CC78BC", "#7A5294", "#000000",
 ];
-var PAIR_DARK = ["#BA96FF", "#DEA7D3", "#D7B3E6", "#FFFFFF", "#FFFFFF"];
-var PAIR_LIGHT = ["#785EF0", "#CC78BC", "#7A5294", "#000000", "#000000"];
-var DEVICE_DARK = ["#88C0D0", "#EBCB8B", "#A3BE8C", "#A4AEBC"];
-var DEVICE_LIGHT = ["#0173B2", "#D55E00", "#029E73", "#949494"];
-
-function _normHex(color) {
-  if (typeof color !== "string") {
-    return "";
-  }
-  return color.trim().toUpperCase();
-}
 
 function _colorMap(toLight) {
-  var from = toLight
-    ? PLOT_COLORS_DARK.concat(PAIR_DARK)
-    : PLOT_COLORS_LIGHT.concat(PAIR_LIGHT);
-  var to = toLight
-    ? PLOT_COLORS_LIGHT.concat(PAIR_LIGHT)
-    : PLOT_COLORS_DARK.concat(PAIR_DARK);
+  var from = toLight ? COLORS_DARK : COLORS_LIGHT;
+  var to = toLight ? COLORS_LIGHT : COLORS_DARK;
   var map = {};
-  for (var i = 0; i < from.length; i++) {
-    map[_normHex(from[i])] = to[i];
-  }
-  var srcTheme = toLight ? FIGURE_THEME.dark : FIGURE_THEME.light;
-  var dstTheme = toLight ? FIGURE_THEME.light : FIGURE_THEME.dark;
-  map[_normHex(srcTheme.derived_title)] = dstTheme.derived_title;
-  map[_normHex(srcTheme.font)] = dstTheme.font;
+  from.forEach(function (color, i) {
+    map[color] = to[i];
+  });
+  map[FIGURE_THEME[toLight ? "dark" : "light"].font] =
+    FIGURE_THEME[toLight ? "light" : "dark"].font;
   return map;
 }
 
@@ -132,68 +90,11 @@ function _mapColor(color, map) {
   return color;
 }
 
-function _deviceColorMap(toLight) {
-  var from = toLight ? DEVICE_DARK : DEVICE_LIGHT;
-  var to = toLight ? DEVICE_LIGHT : DEVICE_DARK;
-  var map = {};
-  for (var i = 0; i < from.length; i++) {
-    map[_normHex(from[i])] = to[i];
-  }
-  return map;
-}
-
-function _replaceDeviceColors(text, toLight) {
-  if (typeof text !== "string" || !text) {
-    return text;
-  }
-  var from = toLight ? DEVICE_DARK : DEVICE_LIGHT;
-  var to = toLight ? DEVICE_LIGHT : DEVICE_DARK;
-  var out = text;
-  for (var i = 0; i < from.length; i++) {
-    out = out.replace(new RegExp(from[i], "ig"), to[i]);
-  }
-  // Browsers report an inline color as rgb(), so a hex-only replace misses it.
-  return _mapColor(out, _deviceColorMap(toLight));
-}
-
-function _isDeviceColor(color) {
-  return DEVICE_DARK.concat(DEVICE_LIGHT).indexOf(_normHex(color)) !== -1;
-}
-
-function _plotlyAxisId(axisKey) {
-  if (axisKey === "yaxis") {
-    return "y";
-  }
-  var numbered = /^yaxis(\d+)$/.exec(axisKey);
-  if (!numbered || numbered[1] === "1") {
-    return "y";
-  }
-  return "y" + numbered[1];
-}
-
-function _traceOnAxis(trace, axisKey) {
-  var want = _plotlyAxisId(axisKey);
-  var got = (trace && trace.yaxis) || "y";
-  if (got === "y1") {
-    got = "y";
-  }
-  return got === want;
-}
-
-function _traceColorForAxis(data, axisKey) {
-  for (var i = 0; i < data.length; i++) {
-    var trace = data[i] || {};
-    if (!_traceOnAxis(trace, axisKey)) {
-      continue;
-    }
-    if (trace.line && typeof trace.line.color === "string") {
-      return trace.line.color;
-    }
-    if (trace.marker && typeof trace.marker.color === "string") {
-      return trace.marker.color;
-    }
-  }
-  return "";
+/** Titles carry a device tag as a colored span. */
+function _recolorText(text, map) {
+  return text.replace(/#[0-9a-f]{6}/gi, function (hex) {
+    return _mapColor(hex, map);
+  });
 }
 
 function _ensureFont(container, key) {
@@ -231,12 +132,14 @@ function _applyThemeToLayout(layout, light, map) {
     if (axis.spikecolor) {
       axis.spikecolor = theme.spike;
     }
-    _ensureFont(axis, "tickfont").color = theme.font;
+    // Dual-axis ticks carry their line's color. Every other tick uses theme text.
+    var tickfont = _ensureFont(axis, "tickfont");
+    tickfont.color = tickfont.color ? _mapColor(tickfont.color, map) : theme.font;
     if (axis.title && typeof axis.title === "object") {
-      var titleFont = _ensureFont(axis.title, "font");
-      titleFont.color = _isDeviceColor(titleFont.color)
-        ? _replaceDeviceColors(titleFont.color, light)
-        : theme.font;
+      _ensureFont(axis.title, "font").color = theme.font;
+      if (typeof axis.title.text === "string") {
+        axis.title.text = _recolorText(axis.title.text, map);
+      }
     }
   });
   var shapes = layout.shapes || [];
@@ -244,30 +147,6 @@ function _applyThemeToLayout(layout, light, map) {
     if (shapes[i]) {
       shapes[i].fillcolor = theme.process_fill;
     }
-  }
-  var meta = layout.meta || {};
-  if (meta.dual_y_line_ticks) {
-    var titleColors = meta.axis_title_colors || {};
-    ["yaxis", "yaxis2"].forEach(function (axisKey) {
-      var axis = layout[axisKey];
-      if (!axis) {
-        return;
-      }
-      var lineColor = _traceColorForAxis(layout._traceData || [], axisKey);
-      if (lineColor) {
-        _ensureFont(axis, "tickfont").color = _mapColor(lineColor, map);
-      }
-      if (
-        titleColors[axisKey] &&
-        axis.title &&
-        typeof axis.title === "object"
-      ) {
-        _ensureFont(axis.title, "font").color = _replaceDeviceColors(
-          titleColors[axisKey],
-          light,
-        );
-      }
-    });
   }
   var annotations = layout.annotations || [];
   for (var a = 0; a < annotations.length; a++) {
@@ -280,7 +159,7 @@ function _applyThemeToLayout(layout, light, map) {
       ? _mapColor(annColor, map)
       : theme.font;
     if (typeof ann.text === "string") {
-      ann.text = _replaceDeviceColors(ann.text, light);
+      ann.text = _recolorText(ann.text, map);
     }
   }
 }
@@ -316,14 +195,10 @@ function _applyThemeToTraces(data, map) {
 function _syncFigureModel(gd, light, map) {
   var data = gd.data || [];
   if (gd.layout) {
-    gd.layout._traceData = data;
     _applyThemeToLayout(gd.layout, light, map);
-    delete gd.layout._traceData;
   }
   if (gd._fullLayout) {
-    gd._fullLayout._traceData = data;
     _applyThemeToLayout(gd._fullLayout, light, map);
-    delete gd._fullLayout._traceData;
   }
   _applyThemeToTraces(data, map);
   _applyThemeToTraces(gd._fullData, map);
@@ -366,7 +241,6 @@ function _svgColorMaps(toLight) {
   }
   return {
     trace: byRgb(_colorMap(toLight)),
-    text: byRgb(_deviceColorMap(toLight)),
     background: theme(["paper", "plot"]),
     legend: theme(["legend"]),
     grid: theme(["grid"]),
@@ -375,9 +249,6 @@ function _svgColorMaps(toLight) {
 }
 
 function _svgRole(node) {
-  if (node.tagName === "text" || node.tagName === "tspan") {
-    return "text";
-  }
   if (node.classList.contains("bg") || node.classList.contains("main-svg")) {
     return node.closest(".legend") ? "legend" : "background";
   }
@@ -435,7 +306,7 @@ function _watchForStaleLayout(gd) {
   gd.on("plotly_afterplot", function () {
     var light = window._plotlyPageTheme === "light";
     var stale = light ? FIGURE_THEME.dark : FIGURE_THEME.light;
-    if (gd.layout && _normHex(gd.layout.paper_bgcolor) === _normHex(stale.paper)) {
+    if (gd.layout && _rgbKey(gd.layout.paper_bgcolor) === _rgbKey(stale.paper)) {
       _switchFigure(gd, light);
     }
   });
@@ -455,7 +326,7 @@ function _recolorLegendSwatches(map) {
 }
 
 function _recolorLabels(light) {
-  var deviceMap = _deviceColorMap(light);
+  var map = _colorMap(light);
   var labeled = document.querySelectorAll(
     ".device-class-chip, .process-grid-selection-caption, .comparative-plot-title, .comparative-legend-label, .device-class-key, .comparative-plot-title-text",
   );
@@ -469,10 +340,10 @@ function _recolorLabels(light) {
       if (!node.style || !node.style.color) {
         continue;
       }
-      node.style.color = _mapColor(node.style.color, deviceMap);
+      node.style.color = _mapColor(node.style.color, map);
     }
   }
-  _recolorLegendSwatches(_colorMap(light));
+  _recolorLegendSwatches(map);
 }
 
 var _glGeneration = 0;

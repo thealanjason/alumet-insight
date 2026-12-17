@@ -45,8 +45,8 @@ from frontend.style import (
     DROPDOWN_STYLE,
     apply_figure_theme,
     device_class_chip,
-    device_class_color,
     device_class_inline_name,
+    device_class_tag_html,
     device_class_key,
     empty_theme_figure,
     plot_pair_colors,
@@ -110,7 +110,7 @@ def comparative_plot_area_class(equal_xy: bool) -> str:
 
 
 def comparative_series_legend(items: list[dict] | None):
-    """Line swatch in the curve color, name in the device-class color."""
+    """Line swatch in the curve color, then the tagged metric name."""
     if not items:
         return None
     rows = []
@@ -122,11 +122,7 @@ def comparative_series_legend(items: list[dict] | None):
                         className="comparative-legend-swatch",
                         style={"background": item["line"]},
                     ),
-                    html.Span(
-                        item["name"],
-                        className="comparative-legend-label",
-                        style={"color": item["label"]},
-                    ),
+                    html.Span(item["name"], className="comparative-legend-label"),
                 ],
                 className="comparative-legend-item",
             )
@@ -530,22 +526,20 @@ def update_process_xy_plot(
     y_abbrev = base_metric_from_id(y_metric_id)
     derived_ids = derived_metric_ids(dfp)
     x_named = device_class_inline_name(
-        x_metric_id,
-        derived=x_metric_id in derived_ids,
-        use_light_mode=use_light_mode,
-        body=x_abbrev,
+        x_metric_id, x_abbrev, derived=x_metric_id in derived_ids, use_light_mode=use_light_mode
     )
     y_named = device_class_inline_name(
-        y_metric_id,
-        derived=y_metric_id in derived_ids,
-        use_light_mode=use_light_mode,
-        body=y_abbrev,
+        y_metric_id, y_abbrev, derived=y_metric_id in derived_ids, use_light_mode=use_light_mode
     )
 
     x_unit = get_metric_unit(x_metric_id)
     y_unit = get_metric_unit(y_metric_id)
-    x_label = f"{x_abbrev} ({x_unit})" if x_unit else x_abbrev
-    y_label = f"{y_abbrev} ({y_unit})" if y_unit else y_abbrev
+    x_tag = device_class_tag_html(x_metric_id, use_light_mode)
+    x_axis = f"{x_abbrev} ({x_unit})" if x_unit else x_abbrev
+    x_label = f"{x_tag} {x_axis}"
+    y_tag = device_class_tag_html(y_metric_id, use_light_mode)
+    y_axis = f"{y_abbrev} ({y_unit})" if y_unit else y_abbrev
+    y_label = f"{y_tag} {y_axis}"
 
     both_cumulative = is_cumulative_xy_pair(x_metric_id, y_metric_id)
 
@@ -553,8 +547,6 @@ def update_process_xy_plot(
 
     accents = plot_pair_colors(use_light_mode)
     line_x, line_y = accents["x"], accents["y"]
-    class_x = device_class_color(x_metric_id, use_light_mode)
-    class_y = device_class_color(y_metric_id, use_light_mode)
     dfxy = None
 
     if show_scatter:
@@ -592,11 +584,11 @@ def update_process_xy_plot(
         )
 
         xaxis_config = dict(
-            title=dict(text=x_label, font=dict(size=11, color=class_x)),
+            title=dict(text=x_label, font=dict(size=11)),
             gridcolor="rgba(76, 86, 106, 0.2)",
         )
         yaxis_config = dict(
-            title=dict(text=y_label, font=dict(size=11, color=class_y)),
+            title=dict(text=y_label, font=dict(size=11)),
             gridcolor="rgba(76, 86, 106, 0.2)",
         )
         if is_memory_metric(x_metric_id):
@@ -639,15 +631,15 @@ def update_process_xy_plot(
             )
         )
 
-        x_cum_label = f"Cumulative {x_abbrev} ({x_unit})" if x_unit else f"Cumulative {x_abbrev}"
-        y_cum_label = f"Cumulative {y_abbrev} ({y_unit})" if y_unit else f"Cumulative {y_abbrev}"
+        x_cum_label = f"{x_tag} Cumulative {x_axis}"
+        y_cum_label = f"{y_tag} Cumulative {y_axis}"
 
         xaxis_config = dict(
-            title=dict(text=x_cum_label, font=dict(size=11, color=class_x)),
+            title=dict(text=x_cum_label, font=dict(size=11)),
             gridcolor="rgba(76, 86, 106, 0.2)",
         )
         yaxis_config = dict(
-            title=dict(text=y_cum_label, font=dict(size=11, color=class_y)),
+            title=dict(text=y_cum_label, font=dict(size=11)),
             gridcolor="rgba(76, 86, 106, 0.2)",
         )
 
@@ -697,14 +689,14 @@ def update_process_xy_plot(
             fig.add_trace(go.Scatter(**trace_config))
 
         yaxis_config = dict(
-            title=dict(text=x_label, font=dict(size=11, color=class_x)),
+            title=dict(text=x_label, font=dict(size=11)),
             tickfont=dict(color=line_x),
             gridcolor="rgba(76, 86, 106, 0.2)",
             side="left",
             fixedrange=True,
         )
         yaxis2_config = dict(
-            title=dict(text=y_label, font=dict(size=11, color=class_y)),
+            title=dict(text=y_label, font=dict(size=11)),
             tickfont=dict(color=line_y),
             overlaying="y",
             side="right",
@@ -756,13 +748,9 @@ def update_process_xy_plot(
         )
     meta = {"equal_xy": equal_xy}
     if dfxy is None and not show_scatter and not both_cumulative:
-        # Theme restyle reads these so dual-Y ticks stay on the line colors
-        # and axis titles stay on the device-class colors.
-        meta["dual_y_line_ticks"] = True
-        meta["axis_title_colors"] = {"yaxis": class_x, "yaxis2": class_y}
         meta["series_legend"] = [
-            {"name": x_abbrev, "line": line_x, "label": class_x},
-            {"name": y_abbrev, "line": line_y, "label": class_y},
+            {"name": x_named, "line": line_x},
+            {"name": y_named, "line": line_y},
         ]
     fig.update_layout(meta=meta)
     return fig, heading

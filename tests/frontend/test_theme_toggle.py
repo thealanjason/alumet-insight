@@ -19,11 +19,13 @@ from plotly.offline import get_plotlyjs
 
 from backend.metrics import MetricOrigin
 from frontend.figures import create_all_timeseries_plots
-from frontend.style import apply_figure_theme, device_class_color, plot_pair_colors
+from frontend.style import apply_figure_theme, device_class_tag_html, plot_pair_colors
 
 ROOT = Path(__file__).resolve().parents[2]
 FIREFOX = shutil.which("firefox")
 CPU = "attributed_energy_cpu_J_R_local_machine__C_process_1_A_"
+TOTAL = "attributed_energy_total_J_R_local_machine__C_process_1_A_"
+OTHER = "network_bytes_B_R_local_machine__C_local_machine__A_"
 GPU = "nvml_temperature_gpu_°C_R_gpu_0_C_local_machine__A_"
 
 PAGE_JS = r"""
@@ -130,8 +132,8 @@ def _timeseries(light: bool) -> go.Figure:
                 "metric_origin": (MetricOrigin.DERIVED if n % 2 else MetricOrigin.MEASURED).value,
             }
         )
-        # Enough metrics to use every palette color.
-        for n, metric_id in enumerate([CPU, GPU] + [f"metric_{i}_R_cpu_{i}_C_local_machine__A_" for i in range(13)])
+        # One metric per device class.
+        for n, metric_id in enumerate([CPU, GPU, TOTAL, OTHER])
     ]
     fig = create_all_timeseries_plots(
         pd.concat(frames, ignore_index=True), times[2], times[9], (times[0], times[-1]), use_light_mode=light
@@ -142,22 +144,21 @@ def _timeseries(light: bool) -> go.Figure:
 def _comparative(kind: str, light: bool) -> go.Figure:
     """The trace and axis colors that update_process_xy_plot sets for each mode."""
     colors = plot_pair_colors(light)
-    class_x, class_y = device_class_color(CPU, light), device_class_color(GPU, light)
+    title_x, title_y = (dict(text=f"{device_class_tag_html(m, light)} name") for m in (CPU, GPU))
     values = [1, 3, 4, 8]
     fig = go.Figure()
     if kind == "dual":
         fig.add_scatter(x=values, y=values, mode="lines", line=dict(color=colors["x"]), yaxis="y")
         fig.add_scatter(x=values, y=values[::-1], mode="lines", line=dict(color=colors["y"]), yaxis="y2")
         fig.update_layout(
-            yaxis=dict(title=dict(text="x", font=dict(color=class_x)), tickfont=dict(color=colors["x"])),
+            yaxis=dict(title=title_x, tickfont=dict(color=colors["x"])),
             yaxis2=dict(
-                title=dict(text="y", font=dict(color=class_y)),
+                title=title_y,
                 tickfont=dict(color=colors["y"]),
                 overlaying="y",
                 side="right",
             ),
             showlegend=False,
-            meta={"dual_y_line_ticks": True, "axis_title_colors": {"yaxis": class_x, "yaxis2": class_y}},
         )
         return apply_figure_theme(fig, light)
     if kind == "scatter":
@@ -167,8 +168,8 @@ def _comparative(kind: str, light: bool) -> go.Figure:
         color = colors["cumulative"]
         fig.add_scatter(x=values, y=values, mode="lines+markers", line=dict(color=color), marker=dict(color=color))
     fig.update_layout(
-        xaxis=dict(title=dict(text="x", font=dict(color=class_x))),
-        yaxis=dict(title=dict(text="y", font=dict(color=class_y))),
+        xaxis=dict(title=title_x),
+        yaxis=dict(title=title_y),
     )
     return apply_figure_theme(fig, light)
 

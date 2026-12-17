@@ -26,7 +26,6 @@ from frontend.cache import df_from_store, is_cache_miss
 from frontend.figures import (
     build_metric_trace_configs,
     cartesian_axis_patch,
-    color_for_metric,
     relayout_requests_reset,
     relayout_x_windows,
     restore_axis_defaults,
@@ -53,6 +52,7 @@ from frontend.style import (
     STYLE_HIDDEN,
     STYLE_VISIBLE,
     apply_figure_theme,
+    device_class_color,
     device_class_selection_caption,
     set_plotly_rgba,
     status_alert_class,
@@ -851,9 +851,7 @@ def update_grid_plot_match(metric, rk, rid, ck, cid, la, use_light_mode, process
     is_memory = is_memory_metric(metric)
     y_bottom, y_top = _padded_range(y_min, y_max, clamp_zero=is_memory)
 
-    metric_col = _metric_column(df)
-    metric_order = sorted(df[metric_col].dropna().astype(str).unique().tolist()) if metric_col in df.columns else []
-    color = color_for_metric(str(metric), use_light_mode, metric_order)
+    color = device_class_color(str(metric), use_light_mode)
     rgba_fill = set_plotly_rgba(color)
 
     unit = get_metric_unit(metric)
