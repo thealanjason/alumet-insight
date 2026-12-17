@@ -604,12 +604,6 @@ body[data-bs-theme="light"] {
     transition: background-color 200ms ease, color 200ms ease;
 }
 
-/* Button styles */
-.btn-success:hover {
-    background-color: #8FA87A !important;
-    border-color: #8FA87A !important;
-}
-
 /* Alert improvements */
 .alert {
     border-color: rgba(255, 255, 255, 0.1) !important;
@@ -657,69 +651,6 @@ body[data-bs-theme="light"] {
 
 .sidebar-action-row .sidebar-action-btn {
     white-space: nowrap;
-}
-
-/* ---- Slider styling ---- */
-.rc-slider-mark-text,
-.rc-slider-mark-text-active,
-.rc-slider .rc-slider-mark-text,
-.rc-slider .rc-slider-mark-text-active,
-.rc-slider-mark .rc-slider-mark-text,
-.rc-slider-mark .rc-slider-mark-text-active,
-span.rc-slider-mark-text,
-span.rc-slider-mark-text-active,
-div.rc-slider-mark-text,
-div.rc-slider-mark-text-active {
-    color: var(--app-text) !important;
-    font-size: 12px !important;
-    font-weight: 500 !important;
-    opacity: 1 !important;
-}
-
-.rc-slider-mark-text[class*="active"],
-.rc-slider-mark-text-active[class*="active"],
-.rc-slider-mark-text.rc-slider-mark-text-active {
-    color: var(--app-text) !important;
-    font-weight: 500 !important;
-}
-
-.rc-slider-mark-text *,
-.rc-slider-mark-text-active *,
-.rc-slider-mark-text span,
-.rc-slider-mark-text-active span {
-    color: var(--app-text) !important;
-}
-
-.rc-slider-mark {
-    color: var(--app-text) !important;
-}
-
-[class*="rc-slider-mark-text"] {
-    color: var(--app-text) !important;
-}
-
-*[class*="mark-text"] {
-    color: var(--app-text) !important;
-}
-
-.rc-slider-track {
-    background-color: var(--app-accent) !important;
-}
-
-.rc-slider-handle {
-    border-color: var(--app-accent-soft) !important;
-    background-color: var(--app-accent-soft) !important;
-}
-
-.rc-slider-handle:hover,
-.rc-slider-handle:active,
-.rc-slider-handle:focus {
-    border-color: var(--app-text) !important;
-    box-shadow: 0 0 0 5px rgba(136, 192, 208, 0.2) !important;
-}
-
-.rc-slider-rail {
-    background-color: var(--app-border) !important;
 }
 
 /* Custom scrollbar styling */
