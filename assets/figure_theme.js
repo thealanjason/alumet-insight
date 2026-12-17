@@ -25,7 +25,7 @@ var FIGURE_THEME = {
     grid: "rgba(216, 222, 233, 0.15)",
     legend: "rgba(37, 44, 62, 0.88)",
     legend_font: "#ffffff",
-    process_fill: "rgba(136, 192, 208, 0.12)",
+    process_fill: "rgba(209, 213, 219, 0.09)",
     spike: "white",
   },
 };
