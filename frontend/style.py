@@ -6,6 +6,7 @@ from dash import html
 
 from backend.formatting import format_metric_title, split_metric_title
 from backend.metrics import DeviceClass, device_class, device_class_label
+from palette import DEVICE_CLASS_COLORS_DARK, DEVICE_CLASS_COLORS_LIGHT, plot_pair_colors, process_band_rgba
 
 
 # ---------------------------------------------------------------------------
@@ -15,43 +16,6 @@ from backend.metrics import DeviceClass, device_class, device_class_label
 COLOR_PRIMARY = "#5E81AC"   # primary action button (Visualize)
 COLOR_DANGER  = "#BF616A"   # destructive action button (Reset)
 COLOR_LOADING = "#88C0D0"   # loading spinner
-
-# Same hue order in both themes so a series keeps its identity when the mode switches. 
-# PLOT_COLORS_DARK keeps the current Plotly qualitative look
-# PLOT_COLORS_LIGHT uses darker counterparts that stay readable on white.
-PLOT_COLORS_DARK = (
-    "#636EFA",
-    "#EF553B",
-    "#00CC96",
-    "#AB63FA",
-    "#FFA15A",
-    "#19D3F3",
-    "#FF6692",
-    "#B6E880",
-    "#FF97FF",
-    "#FECB52",
-    "#88C0D0",
-    "#EBCB8B",
-    "#D08770",
-    "#B48EAD",
-)
-
-PLOT_COLORS_LIGHT = (
-    "#3D4ED8",
-    "#C73E2A",
-    "#0A8F6C",
-    "#7B3FD4",
-    "#D97706",
-    "#0E8AAA",
-    "#C43D6E",
-    "#4F7D3B",
-    "#A21CAF",
-    "#B45309",
-    "#3E6B8F",
-    "#A36A00",
-    "#B85C38",
-    "#7E5693",
-)
 
 
 # ---------------------------------------------------------------------------
@@ -148,50 +112,11 @@ def status_alert(
 # Figure theming
 # ---------------------------------------------------------------------------
 
-def plot_color_palette(use_light_mode: bool = False) -> tuple[str, ...]:
-    """Return the qualitative series colors for the active theme."""
-    return PLOT_COLORS_LIGHT if use_light_mode else PLOT_COLORS_DARK
-
-
-def plot_pair_colors(use_light_mode: bool = False) -> dict[str, str]:
-    """Accent colors for comparative dual-axis, scatter, and cumulative traces."""
-    if use_light_mode:
-        return {
-            "x": "#9467bd",
-            "y": "#d62728",
-            "scatter": "#D97706",
-            "cumulative": "#4F7D3B",
-            "marker_line": "#1F2937",
-        }
-    return {
-        "x": "#9467bd",
-        "y": "#d62728",
-        "scatter": "#FF8C42",
-        "cumulative": "#A3BE8C",
-        "marker_line": "#FFFFFF",
-    }
-
-
-DEVICE_CLASS_COLORS_DARK: dict[DeviceClass, str] = {
-    DeviceClass.CPU: "#88C0D0",
-    DeviceClass.GPU: "#EBCB8B",
-    DeviceClass.TOTAL: "#A3BE8C",
-    DeviceClass.OTHER: "#A4AEBC",
-}
-
-DEVICE_CLASS_COLORS_LIGHT: dict[DeviceClass, str] = {
-    DeviceClass.CPU: "#3E6B8F",
-    DeviceClass.GPU: "#B45309",
-    DeviceClass.TOTAL: "#4F7D3B",
-    DeviceClass.OTHER: "#6B7280",
-}
-
-
 def device_class_color(metric_id: str | DeviceClass, use_light_mode: bool = False) -> str:
-    """Theme-aware text color for a device-class token."""
+    """Theme-aware color of a device class, for its tag and for single-series lines."""
     cls = metric_id if isinstance(metric_id, DeviceClass) else device_class(metric_id)
-    palette = DEVICE_CLASS_COLORS_LIGHT if use_light_mode else DEVICE_CLASS_COLORS_DARK
-    return palette[cls]
+    colors = DEVICE_CLASS_COLORS_LIGHT if use_light_mode else DEVICE_CLASS_COLORS_DARK
+    return colors[cls]
 
 
 def device_class_text_style(metric_id: str | DeviceClass | None, use_light_mode: bool = False) -> dict:
@@ -201,45 +126,43 @@ def device_class_text_style(metric_id: str | DeviceClass | None, use_light_mode:
     return {"color": device_class_color(metric_id, use_light_mode)}
 
 
+def device_class_tag_html(metric_id: str, use_light_mode: bool = False) -> str:
+    """Colored ``[CPU]`` / ``[GPU]`` / ``[Total]`` / ``[Other]`` for text drawn by Plotly."""
+    color = device_class_color(metric_id, use_light_mode)
+    return f'<span style="color:{color}">[{device_class_label(device_class(metric_id))}]</span>'
+
+
 def format_device_class_title_html(
     metric_id: str,
     *,
     derived: bool = False,
     use_light_mode: bool = False,
-    body: str | None = None,
 ) -> str:
-    """Color the metric name with its device class; ``(derived)`` stays theme text.
+    """Device-class tag, then the metric name in theme text.
 
     Long titles put the name (and optional derived mark) on the first line and
     R/C/A metadata on the second so subplot titles are not clipped.
     """
-    class_color = device_class_color(metric_id, use_light_mode)
-    text = body if body is not None else format_metric_title(metric_id, derived=False)
-    name, meta = (text, "") if body is not None else split_metric_title(text)
-    name_html = f'<span style="color:{class_color};font-size:14px">{name}</span>'
+    name, meta = split_metric_title(format_metric_title(metric_id, derived=False))
     if derived:
-        name_html = f'{name_html} <span style="font-size:14px">(derived)</span>'
-    if not meta:
-        return name_html
-    return (
-        f'{name_html}<br>'
-        f'<span style="color:{class_color};font-size:11px">{meta}</span>'
-    )
+        name = f"{name} (derived)"
+    title = f'{device_class_tag_html(metric_id, use_light_mode)} {name}'
+    return f'{title}<br><span style="font-size:11px">{meta}</span>' if meta else title
 
 
 def device_class_inline_name(
     metric_id: str,
+    name: str,
     *,
     derived: bool = False,
     use_light_mode: bool = False,
-    body: str | None = None,
 ) -> list:
-    """Colored metric name for headings outside Plotly. ``(derived)`` stays theme text."""
-    class_color = device_class_color(metric_id, use_light_mode)
-    name = body if body is not None else format_metric_title(metric_id, derived=False)
-    if body is None:
-        name, _meta = split_metric_title(name)
-    children = [html.Span(name, style={"color": class_color})]
+    """Device-class tag, then the metric name in theme text, for headings outside Plotly."""
+    label = device_class_label(device_class(metric_id))
+    children = [
+        html.Span(f"[{label}]", style=device_class_text_style(metric_id, use_light_mode)),
+        html.Span(f" {name}"),
+    ]
     if derived:
         children.append(html.Span(" (derived)"))
     return children
@@ -295,19 +218,22 @@ def device_class_key(*, include_process_active: bool = False, use_light_mode: bo
 
 def process_active_fill(use_light_mode: bool = False) -> str:
     """Shaded process-window fill that stays visible on both backgrounds."""
-    return "rgba(62, 107, 143, 0.16)" if use_light_mode else "rgba(136, 192, 208, 0.12)"
+    (r, g, b), alpha = process_band_rgba(use_light_mode)
+    return f"rgba({r}, {g}, {b}, {alpha})"
 
 
-def apply_figure_theme(fig: go.Figure, use_light_mode: bool = False) -> go.Figure:
-    """Apply the dashboard theme colors to Plotly figures."""
-    theme = {
-        "paper": "#ffffff",
-        "plot": "#f7f8fa",
-        "font": "#1f2937",
-        "grid": "rgba(31, 41, 55, 0.12)",
-        "legend": "rgba(255, 255, 255, 0.92)",
-        "legend_font": "#000000",
-    } if use_light_mode else {
+def figure_color_theme(use_light_mode: bool = False) -> dict[str, str]:
+    """Plotly paper, plot, font, grid, and legend colors for the active theme."""
+    if use_light_mode:
+        return {
+            "paper": "#ffffff",
+            "plot": "#f7f8fa",
+            "font": "#1f2937",
+            "grid": "rgba(31, 41, 55, 0.12)",
+            "legend": "rgba(255, 255, 255, 0.92)",
+            "legend_font": "#000000",
+        }
+    return {
         "paper": "#252c3e",
         "plot": "#1e2433",
         "font": "#ECEFF4",
@@ -315,6 +241,11 @@ def apply_figure_theme(fig: go.Figure, use_light_mode: bool = False) -> go.Figur
         "legend": "rgba(37, 44, 62, 0.88)",
         "legend_font": "#ffffff",
     }
+
+
+def apply_figure_theme(fig: go.Figure, use_light_mode: bool = False) -> go.Figure:
+    """Apply the dashboard theme colors to Plotly figures."""
+    theme = figure_color_theme(use_light_mode)
     fig.update_layout(
         paper_bgcolor=theme["paper"],
         plot_bgcolor=theme["plot"],
@@ -325,6 +256,15 @@ def apply_figure_theme(fig: go.Figure, use_light_mode: bool = False) -> go.Figur
     if fig.layout.legend:
         fig.update_layout(legend=dict(bgcolor=theme["legend"], font=dict(color=theme["legend_font"])))
     return fig
+
+
+def empty_theme_figure(use_light_mode: bool = False, title: str = "") -> go.Figure:
+    """Placeholder figure that matches the dashboard instead of Plotly's white default."""
+    fig = go.Figure()
+    fig.update_layout(margin=dict(l=70, r=70, t=60, b=60), autosize=True)
+    if title:
+        fig.update_layout(title=dict(text=title, x=0.5))
+    return apply_figure_theme(fig, use_light_mode)
 
 def set_plotly_rgba(color: str, alpha: float = 0.15) -> str:
     """Convert a Plotly color string to an rgba fill with the given alpha."""

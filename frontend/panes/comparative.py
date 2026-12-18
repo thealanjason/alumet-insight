@@ -1,6 +1,8 @@
 """Comparative analysis tab: helpers and callbacks for the X-Y metric comparison view."""
 
-from typing import Any
+import hashlib
+import re
+from typing import Any, Optional
 
 import dash
 import dash_bootstrap_components as dbc
@@ -9,8 +11,8 @@ import plotly.graph_objects as go
 from dash import Input, Output, State, ctx, dcc, html
 
 from backend.formatting import (
+    format_metric_choice_label,
     get_bytes_tickvals_ticktext,
-    metric_choice_option,
     shared_xy_axis_dtick,
     shared_xy_axis_range,
 )
@@ -33,15 +35,22 @@ from frontend.app import app
 from frontend.cache import df_from_store
 from frontend.figures import build_metric_trace_configs
 from frontend.helpers import ensure_timestamp_datetime, parse_process_time_range_store
-from frontend.layout import empty_comparative_content, is_empty_tab_placeholder
+from frontend.layout import (
+    PLOT_PREPARING_HIDDEN,
+    PLOT_PREPARING_VISIBLE,
+    empty_comparative_content,
+    plot_preparing_overlay,
+    tab_body_action,
+)
 from frontend.style import (
     CARD_STYLE,
     DROPDOWN_STYLE,
     apply_figure_theme,
     device_class_chip,
-    device_class_color,
     device_class_inline_name,
+    device_class_tag_html,
     device_class_key,
+    empty_theme_figure,
     plot_pair_colors,
 )
 
@@ -58,6 +67,35 @@ def _resolve_metric_ids(processed_df_data: Any, process_time_range: Any) -> list
     ensure_timestamp_datetime(df_processed)
     proc_start, proc_end = parse_process_time_range_store(process_time_range)
     return comparative_metric_ids(df_processed, proc_start, proc_end)
+
+
+# Dash 4 dropdowns index every substring of each option's value and text label.
+# With ~2000 long metric ids that froze the page for seconds, so options carry a
+# short key, a display-only label, and search text split into words.
+_METRIC_BY_KEY: dict[str, str] = {}
+_SEARCH_SEPARATORS = re.compile(r"[\s_=,:;()\[\]/]+")
+
+
+def metric_key(metric_id: str) -> str:
+    """Short stable dropdown value for a metric id (Braille cells, which nobody types in a search)."""
+    digest = hashlib.blake2s(str(metric_id).encode(), digest_size=6).digest()
+    key = "".join(chr(0x2800 + byte) for byte in digest)
+    _METRIC_BY_KEY[key] = str(metric_id)
+    return key
+
+
+def metric_from_key(key: Any) -> Optional[str]:
+    """Metric id for a dropdown value, or None when the key is unknown."""
+    return _METRIC_BY_KEY.get(key) if isinstance(key, str) else None
+
+
+def comparative_metric_option(metric_id: str, *, derived: bool = False) -> dict:
+    label = format_metric_choice_label(metric_id, derived=derived)
+    return {
+        "label": html.Span(label),
+        "value": metric_key(metric_id),
+        "search": _SEARCH_SEPARATORS.sub(" ", label).strip(),
+    }
 
 
 def pick_xy_values(filtered: list[str], cur_x: Any, cur_y: Any) -> tuple[Any, Any]:
@@ -100,6 +138,27 @@ EQUAL_XY_PLOT_AREA_CLASS = f"{COMPARATIVE_PLOT_AREA_CLASS} equal-xy"
 def comparative_plot_area_class(equal_xy: bool) -> str:
     """Square the graph widget when X-Y must stay 1:1; otherwise fill the card."""
     return EQUAL_XY_PLOT_AREA_CLASS if equal_xy else COMPARATIVE_PLOT_AREA_CLASS
+
+
+def comparative_series_legend(items: list[dict] | None):
+    """Line swatch in the curve color, then the tagged metric name."""
+    if not items:
+        return None
+    rows = []
+    for item in items:
+        rows.append(
+            html.Span(
+                [
+                    html.Span(
+                        className="comparative-legend-swatch",
+                        style={"background": item["line"]},
+                    ),
+                    html.Span(item["name"], className="comparative-legend-label"),
+                ],
+                className="comparative-legend-item",
+            )
+        )
+    return html.Div(rows, className="comparative-series-legend")
 
 
 def comparative_plot_title(prefix: str, left_name, right_name):
@@ -159,33 +218,30 @@ def apply_equal_xy_scale(
     Input("results-tabs", "value"),
     Input("processed-df-store", "data"),
     Input("process-time-range-store", "data"),
+    Input("tab-prefetch-store", "data"),
     State("comparative-content", "children"),
     State("theme-switch", "value"),
 )
 def build_comparative_tab(
-    tab_value, processed_df_data, process_time_range, current_children, use_light_mode
+    tab_value, processed_df_data, process_time_range, _prefetch, current_children, use_light_mode
 ):
-    triggered_id = ctx.triggered_id
-    is_data_trigger = triggered_id in ("processed-df-store", "process-time-range-store")
-
-    if is_data_trigger and tab_value != "comparative-tab":
-        return empty_comparative_content()
-
-    if triggered_id == "results-tabs":
-        if tab_value != "comparative-tab":
-            return dash.no_update
-        if current_children and not is_empty_tab_placeholder(current_children):
-            return dash.no_update
-
+    action = tab_body_action(ctx.triggered_id, tab_value, "comparative-tab", current_children)
+    if action == "keep":
+        return dash.no_update
     if not processed_df_data or not process_time_range:
+        return empty_comparative_content(settled=True)
+    if action == "empty":
         return empty_comparative_content()
 
     metric_ids = _resolve_metric_ids(processed_df_data, process_time_range)
     if len(metric_ids) < 2:
-        return empty_comparative_content("Need at least 2 metrics inside process window.")
+        return empty_comparative_content(
+            "Need at least 2 metrics inside process window.",
+            settled=True,
+        )
 
     derived_ids = derived_metric_ids(df_from_store(processed_df_data))
-    metric_options = [metric_choice_option(m, derived=m in derived_ids) for m in metric_ids]
+    metric_options = [comparative_metric_option(m, derived=m in derived_ids) for m in metric_ids]
 
     return dbc.Card(
         [
@@ -211,7 +267,7 @@ def build_comparative_tab(
                                                 dcc.Dropdown(
                                                     id="ps-xmetric-dropdown",
                                                     options=metric_options,
-                                                    value=metric_ids[0],
+                                                    value=metric_key(metric_ids[0]),
                                                     clearable=False,
                                                     persistence=True,
                                                     className="dark-dropdown",
@@ -242,7 +298,7 @@ def build_comparative_tab(
                                                 dcc.Dropdown(
                                                     id="ps-ymetric-dropdown",
                                                     options=metric_options,
-                                                    value=metric_ids[1],
+                                                    value=metric_key(metric_ids[1]),
                                                     clearable=False,
                                                     persistence=True,
                                                     className="dark-dropdown",
@@ -313,14 +369,22 @@ def build_comparative_tab(
                     ),
                     html.Div(id="ps-xy-title", className="comparative-plot-title"),
                     html.Div(
-                        dcc.Graph(
-                            id="ps-xy-graph",
-                            style={"height": "100%", "width": "100%"},
-                            config={"responsive": True, "displaylogo": False},
-                        ),
-                        id="comparative-plot-area",
-                        className=COMPARATIVE_PLOT_AREA_CLASS,
+                        [
+                            html.Div(
+                                dcc.Graph(
+                                    id="ps-xy-graph",
+                                    figure=empty_theme_figure(bool(use_light_mode)),
+                                    style={"height": "100%", "width": "100%"},
+                                    config={"responsive": True, "displaylogo": False},
+                                ),
+                                id="comparative-plot-area",
+                                className=COMPARATIVE_PLOT_AREA_CLASS,
+                            ),
+                            plot_preparing_overlay("comparative-plot-preparing"),
+                        ],
+                        className="plot-area-with-preparing comparative-plot-shell",
                     ),
+                    html.Div(id="comparative-series-legend"),
                     html.Div(
                         [
                             dbc.Button(
@@ -357,7 +421,8 @@ def build_comparative_tab(
     Input("ps-ymetric-dropdown", "value"),
     Input("theme-switch", "value"),
 )
-def update_comparative_device_chips(x_metric_id, y_metric_id, use_light_mode):
+def update_comparative_device_chips(x_key, y_key, use_light_mode):
+    x_metric_id, y_metric_id = metric_from_key(x_key), metric_from_key(y_key)
     x_chip = device_class_chip(x_metric_id, use_light_mode=bool(use_light_mode))
     y_chip = device_class_chip(y_metric_id, use_light_mode=bool(use_light_mode))
     x_title = str(x_metric_id) if x_metric_id else ""
@@ -390,8 +455,9 @@ def update_comparative_device_key(use_light_mode):
     Input("ps-ymetric-dropdown", "value"),
     prevent_initial_call=True,
 )
-def update_comparative_mode_info(x_metric_id, y_metric_id):
+def update_comparative_mode_info(x_key, y_key):
     """Show info about which visualization mode will be used."""
+    x_metric_id, y_metric_id = metric_from_key(x_key), metric_from_key(y_key)
     if not x_metric_id or not y_metric_id:
         return html.Span("")
 
@@ -434,9 +500,9 @@ def update_comparative_metric_dropdowns(
 
     dfp = df_from_store(processed_df_data)
     derived_ids = derived_metric_ids(dfp)
-    opts = [metric_choice_option(m, derived=m in derived_ids) for m in filtered]
-    x_val, y_val = pick_xy_values(filtered, cur_x, cur_y)
-    return opts, x_val, opts, y_val
+    opts = [comparative_metric_option(m, derived=m in derived_ids) for m in filtered]
+    x_val, y_val = pick_xy_values(filtered, metric_from_key(cur_x), metric_from_key(cur_y))
+    return opts, metric_key(x_val), opts, metric_key(y_val)
 
 
 # X-Y plot
@@ -444,23 +510,32 @@ def update_comparative_metric_dropdowns(
     Output("ps-xy-graph", "figure"),
     Output("comparative-plot-area", "className"),
     Output("ps-xy-title", "children"),
+    Output("comparative-series-legend", "children"),
     Input("ps-xmetric-dropdown", "value"),
     Input("ps-ymetric-dropdown", "value"),
     Input("scatter-toggle", "value"),
-    Input("theme-switch", "value"),
+    State("theme-switch", "value"),
     State("processed-df-store", "data"),
     State("process-time-range-store", "data"),
+    running=[
+        (
+            Output("comparative-plot-preparing", "style"),
+            PLOT_PREPARING_VISIBLE,
+            PLOT_PREPARING_HIDDEN,
+        ),
+    ],
     prevent_initial_call=True,
 )
 def render_comparative_xy_plot(
-    x_metric_id, y_metric_id, scatter_toggle, use_light_mode, processed_df_data, process_time_range
+    x_key, y_key, scatter_toggle, use_light_mode, processed_df_data, process_time_range
 ):
     fig, title = update_process_xy_plot(
-        x_metric_id, y_metric_id, scatter_toggle, use_light_mode, processed_df_data, process_time_range
+        metric_from_key(x_key), metric_from_key(y_key), scatter_toggle, use_light_mode, processed_df_data, process_time_range
     )
     meta = fig.layout.meta or {}
     equal_xy = bool(meta.get("equal_xy") if isinstance(meta, dict) else getattr(meta, "equal_xy", False))
-    return fig, comparative_plot_area_class(equal_xy), title
+    legend_items = meta.get("series_legend") if isinstance(meta, dict) else getattr(meta, "series_legend", None)
+    return fig, comparative_plot_area_class(equal_xy), title, comparative_series_legend(legend_items)
 
 
 def update_process_xy_plot(
@@ -484,22 +559,20 @@ def update_process_xy_plot(
     y_abbrev = base_metric_from_id(y_metric_id)
     derived_ids = derived_metric_ids(dfp)
     x_named = device_class_inline_name(
-        x_metric_id,
-        derived=x_metric_id in derived_ids,
-        use_light_mode=use_light_mode,
-        body=x_abbrev,
+        x_metric_id, x_abbrev, derived=x_metric_id in derived_ids, use_light_mode=use_light_mode
     )
     y_named = device_class_inline_name(
-        y_metric_id,
-        derived=y_metric_id in derived_ids,
-        use_light_mode=use_light_mode,
-        body=y_abbrev,
+        y_metric_id, y_abbrev, derived=y_metric_id in derived_ids, use_light_mode=use_light_mode
     )
 
     x_unit = get_metric_unit(x_metric_id)
     y_unit = get_metric_unit(y_metric_id)
-    x_label = f"{x_abbrev} ({x_unit})" if x_unit else x_abbrev
-    y_label = f"{y_abbrev} ({y_unit})" if y_unit else y_abbrev
+    x_tag = device_class_tag_html(x_metric_id, use_light_mode)
+    x_axis = f"{x_abbrev} ({x_unit})" if x_unit else x_abbrev
+    x_label = f"{x_tag} {x_axis}"
+    y_tag = device_class_tag_html(y_metric_id, use_light_mode)
+    y_axis = f"{y_abbrev} ({y_unit})" if y_unit else y_abbrev
+    y_label = f"{y_tag} {y_axis}"
 
     both_cumulative = is_cumulative_xy_pair(x_metric_id, y_metric_id)
 
@@ -507,8 +580,6 @@ def update_process_xy_plot(
 
     accents = plot_pair_colors(use_light_mode)
     line_x, line_y = accents["x"], accents["y"]
-    class_x = device_class_color(x_metric_id, use_light_mode)
-    class_y = device_class_color(y_metric_id, use_light_mode)
     dfxy = None
 
     if show_scatter:
@@ -546,11 +617,11 @@ def update_process_xy_plot(
         )
 
         xaxis_config = dict(
-            title=dict(text=x_label, font=dict(size=11, color=class_x)),
+            title=dict(text=x_label, font=dict(size=11)),
             gridcolor="rgba(76, 86, 106, 0.2)",
         )
         yaxis_config = dict(
-            title=dict(text=y_label, font=dict(size=11, color=class_y)),
+            title=dict(text=y_label, font=dict(size=11)),
             gridcolor="rgba(76, 86, 106, 0.2)",
         )
         if is_memory_metric(x_metric_id):
@@ -593,15 +664,15 @@ def update_process_xy_plot(
             )
         )
 
-        x_cum_label = f"Cumulative {x_abbrev} ({x_unit})" if x_unit else f"Cumulative {x_abbrev}"
-        y_cum_label = f"Cumulative {y_abbrev} ({y_unit})" if y_unit else f"Cumulative {y_abbrev}"
+        x_cum_label = f"{x_tag} Cumulative {x_axis}"
+        y_cum_label = f"{y_tag} Cumulative {y_axis}"
 
         xaxis_config = dict(
-            title=dict(text=x_cum_label, font=dict(size=11, color=class_x)),
+            title=dict(text=x_cum_label, font=dict(size=11)),
             gridcolor="rgba(76, 86, 106, 0.2)",
         )
         yaxis_config = dict(
-            title=dict(text=y_cum_label, font=dict(size=11, color=class_y)),
+            title=dict(text=y_cum_label, font=dict(size=11)),
             gridcolor="rgba(76, 86, 106, 0.2)",
         )
 
@@ -637,6 +708,7 @@ def update_process_xy_plot(
             line_x,
             "y1",
         ):
+            trace_config["showlegend"] = False
             fig.add_trace(go.Scatter(**trace_config))
 
         for trace_config in comparative_timeseries_trace_configs(
@@ -646,20 +718,23 @@ def update_process_xy_plot(
             line_y,
             "y2",
         ):
+            trace_config["showlegend"] = False
             fig.add_trace(go.Scatter(**trace_config))
 
         yaxis_config = dict(
-            title=dict(text=x_label, font=dict(size=11, color=class_x)),
+            title=dict(text=x_label, font=dict(size=11)),
             tickfont=dict(color=line_x),
             gridcolor="rgba(76, 86, 106, 0.2)",
             side="left",
+            fixedrange=True,
         )
         yaxis2_config = dict(
-            title=dict(text=y_label, font=dict(size=11, color=class_y)),
+            title=dict(text=y_label, font=dict(size=11)),
             tickfont=dict(color=line_y),
             overlaying="y",
             side="right",
             showgrid=False,
+            fixedrange=True,
         )
 
         if is_memory_metric(x_metric_id):
@@ -688,16 +763,8 @@ def update_process_xy_plot(
             ),
             yaxis=yaxis_config,
             yaxis2=yaxis2_config,
-            legend=dict(
-                orientation="h",
-                yref="container",
-                y=0,
-                yanchor="bottom",
-                x=0.5,
-                xanchor="center",
-                bgcolor="rgba(59, 66, 82, 0.8)",
-            ),
-            margin=dict(t=16, b=120),
+            showlegend=False,
+            margin=dict(t=16, b=48),
             hovermode="x unified",
         )
         heading = comparative_plot_title("Time Series", x_named, y_named)
@@ -712,7 +779,13 @@ def update_process_xy_plot(
             y_metric_id,
             include_zero=both_cumulative and not show_scatter,
         )
-    fig.update_layout(meta={"equal_xy": equal_xy})
+    meta = {"equal_xy": equal_xy}
+    if dfxy is None and not show_scatter and not both_cumulative:
+        meta["series_legend"] = [
+            {"name": x_named, "line": line_x},
+            {"name": y_named, "line": line_y},
+        ]
+    fig.update_layout(meta=meta)
     return fig, heading
 
 
@@ -728,9 +801,10 @@ def update_process_xy_plot(
     prevent_initial_call=True,
 )
 def download_xy_csv(
-    n_clicks, x_metric_id, y_metric_id, processed_df_data, process_time_range, scatter_toggle
+    n_clicks, x_key, y_key, processed_df_data, process_time_range, scatter_toggle
 ):
     """Generate and download CSV for the X-Y comparative plot."""
+    x_metric_id, y_metric_id = metric_from_key(x_key), metric_from_key(y_key)
     if not n_clicks or not processed_df_data or not x_metric_id or not y_metric_id:
         return None
 

@@ -100,12 +100,18 @@ def classify_metric(base_metric: str) -> str:
     return "miscellaneous"
 
 
+def _map_unique(series: pd.Series, func) -> pd.Series:
+    """Apply ``func`` once per distinct value; metric columns repeat each value many times."""
+    uniques = series.dropna().unique()
+    return series.map(dict(zip(uniques, map(func, uniques))))
+
+
 def _ensure_base_metric(df_processed: pd.DataFrame) -> pd.DataFrame:
     """Return a DataFrame with a ``base_metric`` column."""
     if "base_metric" in df_processed.columns:
         return df_processed
     df = df_processed.copy()
-    df["base_metric"] = df["metric_id"].map(lambda metric_id: MetricId.parse(metric_id).base_metric)
+    df["base_metric"] = _map_unique(df["metric_id"], lambda metric_id: MetricId.parse(metric_id).base_metric)
     return df
 
 
@@ -145,12 +151,12 @@ def filter_time_series_category(
     if category not in CATEGORY_VALUES:
         raise ValueError(f"Unknown time-series category: {category}")
 
-    filtered = df[df["base_metric"].map(classify_metric) == category].copy()
+    filtered = df[_map_unique(df["base_metric"], classify_metric) == category].copy()
 
     if category == "kernel_cpu_time" and selected_cpu_core:
         selected = str(selected_cpu_core).removesuffix(".0")
-        resource_cores = filtered["metric_id"].map(
-            lambda metric_id: MetricId.parse(metric_id).resource_id("cpu_core")
+        resource_cores = _map_unique(
+            filtered["metric_id"], lambda metric_id: MetricId.parse(metric_id).resource_id("cpu_core")
         )
         filtered = filtered[resource_cores.fillna("").str.removesuffix(".0") == selected]
 

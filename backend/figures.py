@@ -39,14 +39,11 @@ from backend.metrics import (
 )
 from backend.transforms import comparative_xy_frame, filter_to_time_range
 from backend.utils import safe_filename
+from palette import plot_pair_colors, process_band_rgba
 
-# Same accents as frontend.style.plot_pair_colors(light=True) for static paper-like exports.
-_COMPARATIVE_COLORS = {
-    "x": "#9467bd",
-    "y": "#d62728",
-    "scatter": "#D97706",
-    "cumulative": "#4F7D3B",
-}
+# Static exports are paper-like, so they use the light dashboard theme.
+_COMPARATIVE_COLORS = plot_pair_colors(use_light_mode=True)
+_PROCESS_BAND_RGB, _PROCESS_BAND_ALPHA = process_band_rgba(use_light_mode=True)
 
 SUPPORTED_FIGURE_FORMATS = ("png", "pdf", "svg")
 
@@ -191,7 +188,13 @@ def save_metric_time_series_figure(
     _plot_metric_on_axes(ax, df_metric, metric_id)
 
     if proc_start is not None and proc_end is not None:
-        ax.axvspan(proc_start, proc_end, color="#88C0D0", alpha=0.15, label="Process active")
+        ax.axvspan(
+            proc_start,
+            proc_end,
+            color=tuple(c / 255 for c in _PROCESS_BAND_RGB),
+            alpha=_PROCESS_BAND_ALPHA,
+            label="Process active",
+        )
         ax.legend(loc="best")
 
     ax.set_title(_series_title(metric_id), fontsize=10, wrap=True)
