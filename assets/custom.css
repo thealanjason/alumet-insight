@@ -6,6 +6,9 @@
     --app-main-bg: #141822;
     --app-sidebar-bg: #1e2433;
     --app-card-bg: #252c3e;
+    --modebar-bg: rgba(37, 44, 62, 0.5);
+    --modebar-icon: rgba(255, 255, 255, 0.3);
+    --modebar-icon-active: rgba(255, 255, 255, 0.7);
     --app-card-header-bg: #2e3650;
     --app-control-bg: #2e3650;
     --app-control-bg-hover: #3a4461;
@@ -47,6 +50,9 @@
     --app-main-bg: #f0f2f5;
     --app-sidebar-bg: #e8ecf0;
     --app-card-bg: #ffffff;
+    --modebar-bg: rgba(255, 255, 255, 0.5);
+    --modebar-icon: rgba(68, 68, 68, 0.3);
+    --modebar-icon-active: rgba(68, 68, 68, 0.7);
     --app-card-header-bg: #f1f3f6;
     --app-control-bg: #ffffff;
     --app-control-bg-hover: #edf1f7;
@@ -682,6 +688,20 @@ body[data-bs-theme="light"] {
 /* Ensure graph containers take full width */
 #timeseries-plot-container {
     width: 100% !important;
+}
+
+/* Plotly sets toolbar colors only when it draws, so a theme switch would leave the old ones. */
+.js-plotly-plot .modebar-group {
+    background-color: var(--modebar-bg) !important;
+}
+
+.js-plotly-plot .modebar-btn .icon path {
+    fill: var(--modebar-icon) !important;
+}
+
+.js-plotly-plot .modebar-btn.active .icon path,
+.js-plotly-plot .modebar-btn:hover .icon path {
+    fill: var(--modebar-icon-active) !important;
 }
 
 #timeseries-plot-container .js-plotly-plot {
