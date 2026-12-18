@@ -6,6 +6,7 @@ from dash import html
 
 from backend.formatting import format_metric_title, split_metric_title
 from backend.metrics import DeviceClass, device_class, device_class_label
+from palette import DEVICE_CLASS_COLORS_DARK, DEVICE_CLASS_COLORS_LIGHT, plot_pair_colors, process_band_rgba
 
 
 # ---------------------------------------------------------------------------
@@ -111,46 +112,11 @@ def status_alert(
 # Figure theming
 # ---------------------------------------------------------------------------
 
-def plot_pair_colors(use_light_mode: bool = False) -> dict[str, str]:
-    """Accents for comparative dual-axis, scatter, and cumulative traces."""
-    if use_light_mode:
-        return {
-            "x": "#785EF0",  # indigo
-            "y": "#CC78BC",  # seaborn colorblind reddish purple
-            "scatter": "#7A5294",
-            "cumulative": "#000000",
-            "marker_line": "#000000",
-        }
-    return {
-        "x": "#BA96FF",
-        "y": "#DEA7D3",
-        "scatter": "#D7B3E6",
-        "cumulative": "#FFFFFF",
-        "marker_line": "#FFFFFF",
-    }
-
-
-DEVICE_CLASS_COLORS_DARK: dict[DeviceClass, str] = {
-    DeviceClass.CPU: "#88C0D0",
-    DeviceClass.GPU: "#EBCB8B",
-    DeviceClass.TOTAL: "#A3BE8C",
-    DeviceClass.OTHER: "#A4AEBC",
-}
-
-# Light mode uses the seaborn "colorblind" qualitative palette. 
-DEVICE_CLASS_COLORS_LIGHT: dict[DeviceClass, str] = {
-    DeviceClass.CPU: "#0173B2",  # blue
-    DeviceClass.GPU: "#D55E00",  # orange
-    DeviceClass.TOTAL: "#029E73",  # green
-    DeviceClass.OTHER: "#949494",  # gray
-}
-
-
 def device_class_color(metric_id: str | DeviceClass, use_light_mode: bool = False) -> str:
     """Theme-aware color of a device class, for its tag and for single-series lines."""
     cls = metric_id if isinstance(metric_id, DeviceClass) else device_class(metric_id)
-    palette = DEVICE_CLASS_COLORS_LIGHT if use_light_mode else DEVICE_CLASS_COLORS_DARK
-    return palette[cls]
+    colors = DEVICE_CLASS_COLORS_LIGHT if use_light_mode else DEVICE_CLASS_COLORS_DARK
+    return colors[cls]
 
 
 def device_class_text_style(metric_id: str | DeviceClass | None, use_light_mode: bool = False) -> dict:
@@ -252,7 +218,8 @@ def device_class_key(*, include_process_active: bool = False, use_light_mode: bo
 
 def process_active_fill(use_light_mode: bool = False) -> str:
     """Shaded process-window fill that stays visible on both backgrounds."""
-    return "rgba(107, 114, 128, 0.07)" if use_light_mode else "rgba(209, 213, 219, 0.09)"
+    (r, g, b), alpha = process_band_rgba(use_light_mode)
+    return f"rgba({r}, {g}, {b}, {alpha})"
 
 
 def figure_color_theme(use_light_mode: bool = False) -> dict[str, str]:
