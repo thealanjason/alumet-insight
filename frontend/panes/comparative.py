@@ -1,6 +1,8 @@
 """Comparative analysis tab: helpers and callbacks for the X-Y metric comparison view."""
 
-from typing import Any
+import hashlib
+import re
+from typing import Any, Optional
 
 import dash
 import dash_bootstrap_components as dbc
@@ -9,8 +11,8 @@ import plotly.graph_objects as go
 from dash import Input, Output, State, ctx, dcc, html
 
 from backend.formatting import (
+    format_metric_choice_label,
     get_bytes_tickvals_ticktext,
-    metric_choice_option,
     shared_xy_axis_dtick,
     shared_xy_axis_range,
 )
@@ -65,6 +67,35 @@ def _resolve_metric_ids(processed_df_data: Any, process_time_range: Any) -> list
     ensure_timestamp_datetime(df_processed)
     proc_start, proc_end = parse_process_time_range_store(process_time_range)
     return comparative_metric_ids(df_processed, proc_start, proc_end)
+
+
+# Dash 4 dropdowns index every substring of each option's value and text label.
+# With ~2000 long metric ids that froze the page for seconds, so options carry a
+# short key, a display-only label, and search text split into words.
+_METRIC_BY_KEY: dict[str, str] = {}
+_SEARCH_SEPARATORS = re.compile(r"[\s_=,:;()\[\]/]+")
+
+
+def metric_key(metric_id: str) -> str:
+    """Short stable dropdown value for a metric id (Braille cells, which nobody types in a search)."""
+    digest = hashlib.blake2s(str(metric_id).encode(), digest_size=6).digest()
+    key = "".join(chr(0x2800 + byte) for byte in digest)
+    _METRIC_BY_KEY[key] = str(metric_id)
+    return key
+
+
+def metric_from_key(key: Any) -> Optional[str]:
+    """Metric id for a dropdown value, or None when the key is unknown."""
+    return _METRIC_BY_KEY.get(key) if isinstance(key, str) else None
+
+
+def comparative_metric_option(metric_id: str, *, derived: bool = False) -> dict:
+    label = format_metric_choice_label(metric_id, derived=derived)
+    return {
+        "label": html.Span(label),
+        "value": metric_key(metric_id),
+        "search": _SEARCH_SEPARATORS.sub(" ", label).strip(),
+    }
 
 
 def pick_xy_values(filtered: list[str], cur_x: Any, cur_y: Any) -> tuple[Any, Any]:
@@ -210,7 +241,7 @@ def build_comparative_tab(
         )
 
     derived_ids = derived_metric_ids(df_from_store(processed_df_data))
-    metric_options = [metric_choice_option(m, derived=m in derived_ids) for m in metric_ids]
+    metric_options = [comparative_metric_option(m, derived=m in derived_ids) for m in metric_ids]
 
     return dbc.Card(
         [
@@ -236,7 +267,7 @@ def build_comparative_tab(
                                                 dcc.Dropdown(
                                                     id="ps-xmetric-dropdown",
                                                     options=metric_options,
-                                                    value=metric_ids[0],
+                                                    value=metric_key(metric_ids[0]),
                                                     clearable=False,
                                                     persistence=True,
                                                     className="dark-dropdown",
@@ -267,7 +298,7 @@ def build_comparative_tab(
                                                 dcc.Dropdown(
                                                     id="ps-ymetric-dropdown",
                                                     options=metric_options,
-                                                    value=metric_ids[1],
+                                                    value=metric_key(metric_ids[1]),
                                                     clearable=False,
                                                     persistence=True,
                                                     className="dark-dropdown",
@@ -390,7 +421,8 @@ def build_comparative_tab(
     Input("ps-ymetric-dropdown", "value"),
     Input("theme-switch", "value"),
 )
-def update_comparative_device_chips(x_metric_id, y_metric_id, use_light_mode):
+def update_comparative_device_chips(x_key, y_key, use_light_mode):
+    x_metric_id, y_metric_id = metric_from_key(x_key), metric_from_key(y_key)
     x_chip = device_class_chip(x_metric_id, use_light_mode=bool(use_light_mode))
     y_chip = device_class_chip(y_metric_id, use_light_mode=bool(use_light_mode))
     x_title = str(x_metric_id) if x_metric_id else ""
@@ -423,8 +455,9 @@ def update_comparative_device_key(use_light_mode):
     Input("ps-ymetric-dropdown", "value"),
     prevent_initial_call=True,
 )
-def update_comparative_mode_info(x_metric_id, y_metric_id):
+def update_comparative_mode_info(x_key, y_key):
     """Show info about which visualization mode will be used."""
+    x_metric_id, y_metric_id = metric_from_key(x_key), metric_from_key(y_key)
     if not x_metric_id or not y_metric_id:
         return html.Span("")
 
@@ -467,9 +500,9 @@ def update_comparative_metric_dropdowns(
 
     dfp = df_from_store(processed_df_data)
     derived_ids = derived_metric_ids(dfp)
-    opts = [metric_choice_option(m, derived=m in derived_ids) for m in filtered]
-    x_val, y_val = pick_xy_values(filtered, cur_x, cur_y)
-    return opts, x_val, opts, y_val
+    opts = [comparative_metric_option(m, derived=m in derived_ids) for m in filtered]
+    x_val, y_val = pick_xy_values(filtered, metric_from_key(cur_x), metric_from_key(cur_y))
+    return opts, metric_key(x_val), opts, metric_key(y_val)
 
 
 # X-Y plot
@@ -494,10 +527,10 @@ def update_comparative_metric_dropdowns(
     prevent_initial_call=True,
 )
 def render_comparative_xy_plot(
-    x_metric_id, y_metric_id, scatter_toggle, use_light_mode, processed_df_data, process_time_range
+    x_key, y_key, scatter_toggle, use_light_mode, processed_df_data, process_time_range
 ):
     fig, title = update_process_xy_plot(
-        x_metric_id, y_metric_id, scatter_toggle, use_light_mode, processed_df_data, process_time_range
+        metric_from_key(x_key), metric_from_key(y_key), scatter_toggle, use_light_mode, processed_df_data, process_time_range
     )
     meta = fig.layout.meta or {}
     equal_xy = bool(meta.get("equal_xy") if isinstance(meta, dict) else getattr(meta, "equal_xy", False))
@@ -768,9 +801,10 @@ def update_process_xy_plot(
     prevent_initial_call=True,
 )
 def download_xy_csv(
-    n_clicks, x_metric_id, y_metric_id, processed_df_data, process_time_range, scatter_toggle
+    n_clicks, x_key, y_key, processed_df_data, process_time_range, scatter_toggle
 ):
     """Generate and download CSV for the X-Y comparative plot."""
+    x_metric_id, y_metric_id = metric_from_key(x_key), metric_from_key(y_key)
     if not n_clicks or not processed_df_data or not x_metric_id or not y_metric_id:
         return None
 
