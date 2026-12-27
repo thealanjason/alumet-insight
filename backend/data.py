@@ -206,9 +206,7 @@ class AlumetData:
         self._df_source_pl = df_pl
         self._process_time_range = _process_time_range_from_polars(df_pl)
         self._process_time_range_ready = True
-        self._df_processed = finalize_processed_dataframe(
-            _mark_measured(_polars_to_pandas(_processed_polars(df_pl)))
-        )
+        self._df_processed = finalize_processed_dataframe(_mark_measured(_polars_to_pandas(_processed_polars(df_pl))))
 
     # ==========
     # Properties

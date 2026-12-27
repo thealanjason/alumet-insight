@@ -13,6 +13,7 @@ import pandas as pd
 # 1. Types: MetricType, MetricOrigin, PowerKind, MetricKindInfo, MetricId
 # ---------------------------------------------------------------------------
 
+
 class MetricType(str, Enum):
     """Semantics of Alumet metric types."""
 
@@ -138,7 +139,7 @@ class MetricId:
 # 2. Classification tables: exact name and prefix registries
 # ---------------------------------------------------------------------------
 
-# Alumet CSV names often append a unit suffix. 
+# Alumet CSV names often append a unit suffix.
 # Classification matches the unit-free stem.
 _CLASSIFICATION_UNIT_SUFFIXES: tuple[str, ...] = (
     "_μs",
@@ -169,7 +170,8 @@ def classification_stem(base_metric: str | None) -> str:
             return name[: -len(suffix)]
     return name
 
-# Host /proc/meminfo gauges. 
+
+# Host /proc/meminfo gauges.
 # Values are always bytes; the bug of inconsistent value unit and metric name remains unsolved til 0.9.3 and
 # being fixed to _B since 0.9.4 (https://github.com/alumet-dev/alumet/pull/352).
 SYSTEM_MEMORY_STEMS: frozenset[str] = frozenset(
@@ -264,6 +266,7 @@ _DEFAULT_METRIC_KIND = MetricKindInfo(metric_type=MetricType.GAUGE)
 # ---------------------------------------------------------------------------
 # 3. Identity helpers: parse / serialize / series accessors
 # ---------------------------------------------------------------------------
+
 
 def base_metric_from_id(metric_id: str) -> str:
     """Return the base metric name from a full metric id."""
@@ -414,6 +417,7 @@ def metric_type(metric_id: str) -> MetricType:
 # 5. Power derivation helpers: energy → derived average-power naming
 # ---------------------------------------------------------------------------
 
+
 def derived_power_base_metric(energy_base_metric: str) -> str:
     """Map an energy base metric to a derived interval-average power name."""
     name = str(energy_base_metric)
@@ -508,6 +512,7 @@ def should_derive_power_from_energy(
 # 6. Dataframe helpers: filtering and measured/derived provenance
 # ---------------------------------------------------------------------------
 
+
 def metric_ids_from_df(df: pd.DataFrame) -> list[str]:
     """Return sorted metric-id strings from a dataframe."""
     if df.empty or "metric_id" not in df.columns:
@@ -589,48 +594,51 @@ def derived_base_metrics(df: pd.DataFrame) -> set[str]:
 # 7. Display units: axis / label unit inference
 # ---------------------------------------------------------------------------
 
+
 def get_metric_unit(metric_name: str) -> str:
     """Infer the display unit from a metric name."""
     metric_lower = base_metric_from_id(metric_name).lower()
 
     # CPU power metrics (Watts)
-    if (metric_lower.endswith("_w") or "average_power" in metric_lower or "attributed_power" in metric_lower) and not metric_lower.endswith("_mw"):
+    if (
+        metric_lower.endswith("_w") or "average_power" in metric_lower or "attributed_power" in metric_lower
+    ) and not metric_lower.endswith("_mw"):
         return "W"
 
     # GPU power metrics (milliWatts)
     if "_mw" in metric_lower or "instant_power" in metric_lower:
         return "mW"
-    
+
     # GPU energy metrics (milliJoules) — check before generic "_j" match
     if "_mj" in metric_lower:
         return "mJ"
-    
+
     # GPU temperature metrics
     if "°c" in metric_lower or "temperature" in metric_lower:
         return "°C"
-    
+
     # GPU sampling period metrics (microseconds)
     if "μs" in metric_lower or "_μs" in metric_name or "sampling_period" in metric_lower:
         return "μs"
-    
+
     # Energy metrics (Joules)
     if "_j" in metric_lower or "energy" in metric_lower:
         return "J"
-    
+
     # Memory metrics are always stored as bytes (legacy CSV names used _kB)
     if memory_kind(metric_name) is not None:
         return "B"
-    
+
     # Time metrics
     if "_ns" in metric_lower or "delta_ns" in metric_lower:
         return "ns"
     if "_ms" in metric_lower or "time_ms" in metric_lower:
         return "ms"
-    
+
     # Percentage metrics
     if "percent" in metric_lower or metric_lower.endswith("_%"):
         return "%"
-    
+
     # Count metrics (no unit)
     return ""
 
@@ -681,9 +689,7 @@ _HOST_RAM_GPU_PLUGIN_STEMS: frozenset[str] = frozenset(
 # Grace Hopper hwmon ``sensor=`` tags from the Alumet plugin / NVIDIA rails.
 # cpu/grace/dram are the host socket; module is the GH superchip (CPU+GPU+HBM);
 # sysio is the SoC I/O rail. ``*_total`` is the same rail summed across sockets.
-_GRACE_CPU_SENSORS: frozenset[str] = frozenset(
-    {"cpu", "cpu_total", "grace", "grace_total", "dram", "dram_total"}
-)
+_GRACE_CPU_SENSORS: frozenset[str] = frozenset({"cpu", "cpu_total", "grace", "grace_total", "dram", "dram_total"})
 _GRACE_TOTAL_SENSORS: frozenset[str] = frozenset({"module", "module_total"})
 _GRACE_OTHER_SENSORS: frozenset[str] = frozenset({"sysio", "sysio_total"})
 
@@ -727,7 +733,7 @@ def device_class(metric_id: str) -> DeviceClass:
 
     CPU is the host package: every RAPL domain (package, pp0, pp1/iGPU,
     DRAM, platform/psys), host RAM, CPU time, perf, Grace CPU rails.
-    
+
     Total is combined CPU+GPU (``attributed_*_total``, or Grace Hopper
     module power). Other is everything else (network, disk, wattmetre,
     kernel OS counters, Jetson INA rails).
@@ -769,5 +775,3 @@ def device_class_label(metric_id: str | DeviceClass) -> str:
     if isinstance(metric_id, DeviceClass):
         return DEVICE_CLASS_LABELS[metric_id]
     return DEVICE_CLASS_LABELS[device_class(metric_id)]
-
-

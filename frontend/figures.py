@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import Optional
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -21,9 +21,8 @@ from frontend.style import device_class_color, format_device_class_title_html, p
 
 _WEBGL_COORDINATE_THRESHOLD = 10000
 
-def prepare_trace_coordinates(
-    df_series: pd.DataFrame, metric_id: str
-) -> tuple[list | pd.Series, list | pd.Series]:
+
+def prepare_trace_coordinates(df_series: pd.DataFrame, metric_id: str) -> tuple[list | pd.Series, list | pd.Series]:
     """Build the (x, y) arrays Plotly will draw for one metric series.
 
     CounterDiff spikes and step-power expand each sample into several vertices.
@@ -403,8 +402,7 @@ def relayout_requests_reset(relayout_data: dict | None) -> bool:
     if not relayout_data:
         return False
     return any(
-        value is True and (key == "autosize" or key.endswith(".autorange"))
-        for key, value in relayout_data.items()
+        value is True and (key == "autosize" or key.endswith(".autorange")) for key, value in relayout_data.items()
     )
 
 

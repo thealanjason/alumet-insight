@@ -17,10 +17,10 @@ from backend.metrics import (
     is_counterdiff_metric,
 )
 
-
 # ---------------------------------------------------------------------------
 # 1. Classes and constants for CounterDiff
 # ---------------------------------------------------------------------------
+
 
 class PointRole(StrEnum):
     """Whether a row is a observed Alumet sample or synthetic zero-padding for CounterDiff."""
@@ -38,6 +38,7 @@ class PointOrder(IntEnum):
     OBSERVED = 0
     POST_SAMPLE_ZERO = 1
 
+
 # Columns added by CounterDiff zero-padding.
 _POINT_METADATA_COLUMNS = ("point_role", "point_order", "sample_id")
 # Columns every non-empty processed dataframe must contain.
@@ -52,6 +53,7 @@ POINT_ORDER_BY_ROLE = {
 # ---------------------------------------------------------------------------
 # 2. Helper functions for CounterDiff
 # ---------------------------------------------------------------------------
+
 
 def _counterdiff_mask(metric_ids: pd.Series) -> pd.Series:
     """
@@ -121,6 +123,7 @@ def observed_only(df: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # 3. Sanity checks after CounterDiff zero-padding
 # ---------------------------------------------------------------------------
+
 
 def validate_point_metadata(df: pd.DataFrame) -> None:
     """
@@ -204,6 +207,7 @@ def validate_point_metadata(df: pd.DataFrame) -> None:
 #   expand_counterdiff_rows  → add synthetic zeros for CounterDiff metrics
 # For Gauge / raw-counter rows stay as a single observed row.
 # ---------------------------------------------------------------------------
+
 
 def _normalize_duplicate_observations(df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -361,6 +365,7 @@ def expand_counterdiff_rows(
 # Power turns interval energy (Joules) into average watts over each interval.
 # ---------------------------------------------------------------------------
 
+
 def interpolate_counterdiff_at_timeline(
     timestamps: pd.Series | Iterable,
     values: pd.Series | Iterable,
@@ -369,12 +374,12 @@ def interpolate_counterdiff_at_timeline(
     """
     Estimate CounterDiff values on a different time grid.
 
-    At each observed `t_i` the value is exactly `values[i]`. Right after sample `t_i` the quantity is back at zero, 
+    At each observed `t_i` the value is exactly `values[i]`. Right after sample `t_i` the quantity is back at zero,
     then it accumulates again until `t_{i+1}`. So for a query time `t` where `t_i < t < t_{i+1}`:
 
         value(t) = values[i+1] * (t - t_i) / (t_{i+1} - t_i)
 
-    Before the first sample the value is 0; after the last sample the value is NaN. 
+    Before the first sample the value is 0; after the last sample the value is NaN.
     """
     src_ts = pd.to_datetime(pd.Series(list(timestamps)), utc=False)
     src_vals = pd.Series(list(values), dtype="float64")
@@ -504,6 +509,7 @@ def derive_interval_average_power(
 # 6. Plot helpers
 # Spikes = CounterDiff interval energy. Steps = derived interval-average power.
 # ---------------------------------------------------------------------------
+
 
 def sort_for_plotting(df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -636,6 +642,7 @@ def build_step_power_coordinates(
 #
 # Exports must only contain Alumet measured data without synthetic zeros or internal
 # ---------------------------------------------------------------------------
+
 
 def strip_internal_export_columns(df: pd.DataFrame) -> pd.DataFrame:
     """

@@ -92,9 +92,7 @@ class CliExportTests(unittest.TestCase):
 
     def _energy_pair_stub(self):
         processed = download_cpu_gpu_energy_rows()
-        return CPU_ENERGY_ID, GPU_ENERGY_ID, make_alumetdata_stub(
-            processed_df=processed, source_df=processed
-        )
+        return CPU_ENERGY_ID, GPU_ENERGY_ID, make_alumetdata_stub(processed_df=processed, source_df=processed)
 
     def test_export_comparative_csv_matches_dashboard_download(self):
         from backend.transforms import comparative_download_table

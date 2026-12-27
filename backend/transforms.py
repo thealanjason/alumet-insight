@@ -19,7 +19,6 @@ from backend.metrics import (
 )
 from backend.utils import safe_filename
 
-
 # Maps metric name suffix → (scale factor, SI replacement suffix).
 # Add a line here when any plugin starts reporting a new non-SI unit.
 _SI_RESCALE: dict[str, tuple[float, str]] = {
@@ -53,18 +52,11 @@ def normalize_to_si_polars(df: pl.DataFrame, col: str = "metric") -> pl.DataFram
         ends = pl.col(col).str.ends_with(from_suffix)
         out = out.with_columns(
             pl.when(ends).then(pl.col("value") * factor).otherwise(pl.col("value")).alias("value"),
-            pl.when(ends)
-            .then(_replace_metric_suffix(col, from_suffix, to_suffix))
-            .otherwise(pl.col(col))
-            .alias(col),
+            pl.when(ends).then(_replace_metric_suffix(col, from_suffix, to_suffix)).otherwise(pl.col(col)).alias(col),
         )
 
     kb_names = (
-        out.filter(pl.col(col).str.ends_with(_LEGACY_MEMORY_SUFFIX))
-        .get_column(col)
-        .unique()
-        .drop_nulls()
-        .to_list()
+        out.filter(pl.col(col).str.ends_with(_LEGACY_MEMORY_SUFFIX)).get_column(col).unique().drop_nulls().to_list()
     )
     relabel = [name for name in kb_names if classification_stem(name) in MEMORY_BYTE_STEMS]
     if relabel:
@@ -80,7 +72,7 @@ def normalize_to_si_polars(df: pl.DataFrame, col: str = "metric") -> pl.DataFram
 def normalize_to_si(df: pd.DataFrame, col: str = "metric") -> pd.DataFrame:
     """
     Rescale non-SI values and rename metric suffixes to SI units (e.g. _mW→_W, _mJ→_J).
-    Canonicalize legacy memory metric suffixes (_kB→_B) in names. 
+    Canonicalize legacy memory metric suffixes (_kB→_B) in names.
     This is a manual fix to fix the bug manually here so that older Alumet versions can show the correct scale.
     """
     df = df.copy()
@@ -99,7 +91,9 @@ def normalize_to_si(df: pd.DataFrame, col: str = "metric") -> pd.DataFrame:
         names = df.loc[kb_mask, col].astype(str)
         relabel = names.map(classification_stem).isin(MEMORY_BYTE_STEMS)
         if relabel.any():
-            df.loc[names.index[relabel], col] = names.loc[relabel].str[: -len(_LEGACY_MEMORY_SUFFIX)] + _CANONICAL_MEMORY_SUFFIX
+            df.loc[names.index[relabel], col] = (
+                names.loc[relabel].str[: -len(_LEGACY_MEMORY_SUFFIX)] + _CANONICAL_MEMORY_SUFFIX
+            )
 
     return df
 
@@ -467,11 +461,7 @@ def comparative_cumulative_xy(
 
     x_cum = running_total_metric_id(x_metric_id)
     y_cum = running_total_metric_id(y_metric_id)
-    present = (
-        set(df_processed["metric_id"].dropna().astype(str))
-        if "metric_id" in df_processed.columns
-        else set()
-    )
+    present = set(df_processed["metric_id"].dropna().astype(str)) if "metric_id" in df_processed.columns else set()
     if x_cum in present and y_cum in present:
         aligned = align_running_total_xy(df_processed, x_cum, y_cum, proc_start, proc_end)
         if not aligned.empty:
@@ -516,9 +506,7 @@ def comparative_export_xy(
         return right.assign(x=pd.NA)[["timestamp", "x", "y"]].reset_index(drop=True)
     if right.empty:
         return left.assign(y=pd.NA)[["timestamp", "x", "y"]].reset_index(drop=True)
-    return pd.merge(left, right, on="timestamp", how="outer").sort_values(
-        "timestamp", ignore_index=True
-    )
+    return pd.merge(left, right, on="timestamp", how="outer").sort_values("timestamp", ignore_index=True)
 
 
 def prepare_xy_download(
@@ -543,14 +531,12 @@ def comparative_download_table(
 ) -> tuple[pd.DataFrame, str]:
     """CSV of the Comparative plot.
 
-    Scatter → nearest `align_xy_metrics`. 
-    Cumulative XY → union + ffill running totals. 
+    Scatter → nearest `align_xy_metrics`.
+    Cumulative XY → union + ffill running totals.
     Dual-axis → both traces on a union timeline (NaN where the series has no sample).
     """
     if scatter or is_cumulative_xy_pair(x_metric_id, y_metric_id):
-        dfxy = comparative_xy_frame(
-            df_processed, x_metric_id, y_metric_id, proc_start, proc_end, scatter=scatter
-        )
+        dfxy = comparative_xy_frame(df_processed, x_metric_id, y_metric_id, proc_start, proc_end, scatter=scatter)
     else:
         dfxy = comparative_export_xy(df_processed, x_metric_id, y_metric_id, proc_start, proc_end)
     filename = safe_filename(f"xy_{x_metric_id}_vs_{y_metric_id}.csv")

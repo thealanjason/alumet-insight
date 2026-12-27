@@ -12,11 +12,7 @@ from frontend.layout import (
     is_empty_tab_placeholder,
     tab_body_action,
 )
-from frontend.style import (
-    DEVICE_CLASS_COLORS_DARK,
-    DEVICE_CLASS_COLORS_LIGHT,
-    plot_pair_colors,
-)
+from palette import DEVICE_CLASS_COLORS_DARK, DEVICE_CLASS_COLORS_LIGHT, plot_pair_colors
 from tests.fixtures import processed_rows
 
 
@@ -99,8 +95,7 @@ class HelpersTests(unittest.TestCase):
 
     def test_comparative_accents_avoid_device_class_colors(self):
         forbidden = {
-            color.upper()
-            for color in (*DEVICE_CLASS_COLORS_DARK.values(), *DEVICE_CLASS_COLORS_LIGHT.values())
+            color.upper() for color in (*DEVICE_CLASS_COLORS_DARK.values(), *DEVICE_CLASS_COLORS_LIGHT.values())
         }
         dark = plot_pair_colors(False)
         light = plot_pair_colors(True)

@@ -28,9 +28,7 @@ class CacheTests(unittest.TestCase):
         self.assertIsNone(cache_dataframe(None))
 
     def test_cache_roundtrip_memory_only_by_default(self):
-        df = pd.DataFrame(
-            {"timestamp": pd.date_range("2024-01-01", periods=2, freq="s"), "value": [1, 2]}
-        )
+        df = pd.DataFrame({"timestamp": pd.date_range("2024-01-01", periods=2, freq="s"), "value": [1, 2]})
         cache_id = cache_dataframe(df, prefix="test")
 
         self.assertIsNotNone(cache_id)

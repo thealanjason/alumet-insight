@@ -153,9 +153,7 @@ class CounterDiffTests(unittest.TestCase):
     def test_derive_interval_average_power_for_irregular_time_intervals(self):
         df = rapl_energy_rows(
             [2.0, 4.0, 10.0],
-            timestamps=pd.to_datetime(
-                ["2024-01-01 00:00:00", "2024-01-01 00:00:01", "2024-01-01 00:00:03"]
-            ),
+            timestamps=pd.to_datetime(["2024-01-01 00:00:00", "2024-01-01 00:00:01", "2024-01-01 00:00:03"]),
             point_role="observed",
             point_order=0,
             sample_id=[0, 1, 2],
@@ -263,9 +261,7 @@ class CounterDiffTests(unittest.TestCase):
         self.assertEqual(y, [4.0, 4.0, 5.0, 5.0])
 
     def test_step_power_coordinates_break_on_time_gaps(self):
-        timestamps = pd.to_datetime(
-            ["2024-01-01 00:00:01", "2024-01-01 00:00:05"]
-        )
+        timestamps = pd.to_datetime(["2024-01-01 00:00:01", "2024-01-01 00:00:05"])
         starts = pd.to_datetime(["2024-01-01 00:00:00", "2024-01-01 00:00:04"])
         x, y = build_step_power_coordinates(
             timestamps,

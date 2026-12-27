@@ -171,9 +171,12 @@ class DataTests(unittest.TestCase):
         cumulative = observed.loc[observed["base_metric"] == "attributed_energy_cpu_cumulative_J"]
         self.assertFalse(cumulative.empty)
         self.assertTrue((cumulative["metric_origin"] == "derived").all())
-        self.assertAlmostEqual(float(cumulative["value"].iloc[-1]), float(observed.loc[
-            observed["metric_id"] == "attributed_energy_cpu_J_R_cpu_0_C_process_1_A_", "value"
-        ].sum()))
+        self.assertAlmostEqual(
+            float(cumulative["value"].iloc[-1]),
+            float(
+                observed.loc[observed["metric_id"] == "attributed_energy_cpu_J_R_cpu_0_C_process_1_A_", "value"].sum()
+            ),
+        )
 
     def test_load_csv_from_path(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -246,9 +249,7 @@ class DataTests(unittest.TestCase):
             data = AlumetData(root)
             proc_range = data.process_time_range
             expected_source = normalize_to_si(load_csv_from_path(csv_path))
-            expected_processed = finalize_processed_dataframe(
-                preprocess_dataframe_for_visualization(expected_source)
-            )
+            expected_processed = finalize_processed_dataframe(preprocess_dataframe_for_visualization(expected_source))
 
         self.assertEqual(proc_range, get_process_time_range_from_df(data.source_df))
         pd.testing.assert_frame_equal(

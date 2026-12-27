@@ -19,7 +19,8 @@ from plotly.offline import get_plotlyjs
 
 from backend.metrics import MetricOrigin
 from frontend.figures import create_all_timeseries_plots
-from frontend.style import apply_figure_theme, device_class_tag_html, plot_pair_colors
+from frontend.style import apply_figure_theme, device_class_tag_html
+from palette import plot_pair_colors
 
 ROOT = Path(__file__).resolve().parents[2]
 FIREFOX = shutil.which("firefox")
@@ -190,7 +191,7 @@ def run_in_firefox(figures: dict, script: str, page_js: str = PAGE_JS, timeout: 
     css = (ROOT / "frontend" / "assets" / "custom.css").read_text(encoding="utf-8")
     page = (
         f'<!doctype html><html><head><meta charset="utf-8"><style>{css}</style>'
-        '<style>html, body {height: auto !important; overflow: auto !important}</style>'
+        "<style>html, body {height: auto !important; overflow: auto !important}</style>"
         f'<script src="/plotly.js"></script><script>{script}</script></head>'
         f"<body><script>{page_js.replace('__FIGS__', json.dumps(figures))}</script></body></html>"
     ).encode()

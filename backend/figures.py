@@ -33,9 +33,9 @@ from backend.metrics import (
     get_metric_unit,
     is_cumulative_xy_pair,
     is_memory_metric,
-    same_physical_xy_unit,
     is_spike_metric,
     is_step_power_metric,
+    same_physical_xy_unit,
 )
 from backend.transforms import comparative_xy_frame, filter_to_time_range
 from backend.utils import safe_filename
@@ -242,9 +242,7 @@ def save_comparative_figure(
     fig, ax = plt.subplots(figsize=(6.5, 6.5) if equal_xy else (8, 5))
 
     if scatter:
-        aligned = comparative_xy_frame(
-            df_processed, x_metric_id, y_metric_id, start, end, scatter=True
-        )
+        aligned = comparative_xy_frame(df_processed, x_metric_id, y_metric_id, start, end, scatter=True)
         if aligned.empty:
             plt.close(fig)
             raise ValueError("Could not align metrics in time (no matches within tolerance)")
@@ -253,9 +251,7 @@ def save_comparative_figure(
         ax.set_ylabel(y_label)
         _apply_memory_ticks(ax, aligned["x"], x_metric_id, axis="x")
         _apply_memory_ticks(ax, aligned["y"], y_metric_id, axis="y")
-        _apply_equal_xy_scale(
-            ax, aligned["x"], aligned["y"], x_metric_id, y_metric_id, include_zero=False
-        )
+        _apply_equal_xy_scale(ax, aligned["x"], aligned["y"], x_metric_id, y_metric_id, include_zero=False)
         ax.set_title(f"Scatter plot: {y_name} vs {x_name}")
     elif cumulative:
         totals = comparative_xy_frame(df_processed, x_metric_id, y_metric_id, start, end)
@@ -274,9 +270,7 @@ def save_comparative_figure(
         ax.set_ylabel(f"Cumulative {y_label}")
         _apply_memory_ticks(ax, totals["x"], x_metric_id, axis="x")
         _apply_memory_ticks(ax, totals["y"], y_metric_id, axis="y")
-        _apply_equal_xy_scale(
-            ax, totals["x"], totals["y"], x_metric_id, y_metric_id, include_zero=True
-        )
+        _apply_equal_xy_scale(ax, totals["x"], totals["y"], x_metric_id, y_metric_id, include_zero=True)
         ax.set_title(f"Cumulative {y_name} vs Cumulative {x_name}")
     else:
         dfw = filter_to_time_range(df_processed, start, end)

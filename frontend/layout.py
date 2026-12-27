@@ -5,7 +5,7 @@ from typing import Any
 import dash_bootstrap_components as dbc
 from dash import dcc, html
 
-from frontend.style import status_alert_class, COLOR_PRIMARY, COLOR_DANGER, COLOR_LOADING, empty_theme_figure
+from frontend.style import COLOR_DANGER, COLOR_LOADING, COLOR_PRIMARY, empty_theme_figure, status_alert_class
 
 LOAD_SOURCE_UPLOAD = "upload"
 LOAD_SOURCE_PATH = "path"
@@ -416,9 +416,15 @@ def create_layout(app):
                                             html.Div(
                                                 id="process-info",
                                                 children=[
-                                                    html.Span(id="experiment-name-display", className="sidebar-info-value"),
+                                                    html.Span(
+                                                        id="experiment-name-display", className="sidebar-info-value"
+                                                    ),
                                                     html.Span(id="pid-display", className="sidebar-info-value"),
-                                                    html.Span(id="device-display", className="sidebar-info-value", style={"marginBottom": "0"}),
+                                                    html.Span(
+                                                        id="device-display",
+                                                        className="sidebar-info-value",
+                                                        style={"marginBottom": "0"},
+                                                    ),
                                                 ],
                                             ),
                                         ],

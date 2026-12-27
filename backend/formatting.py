@@ -13,6 +13,7 @@ import numpy as np
 # Metric ID → display string
 # ---------------------------------------------------------------------------
 
+
 def _split_kind_id(part: str) -> tuple[str, str]:
     if not part:
         return "", ""
@@ -154,19 +155,20 @@ def metric_id_to_plot_label(metric_id: str, max_len: int = 60) -> str:
 # Byte-value axis formatting
 # ---------------------------------------------------------------------------
 
+
 def format_bytes_ticklabel(value: float, decimals: int = 1) -> str:
     """Format a byte value with appropriate unit (B, KB, MB, GB, TB)."""
     d = max(0, min(6, int(decimals)))
     if abs(value) < 1024:
         return f"{value:.0f} B"
-    elif abs(value) < 1024 ** 2:
+    elif abs(value) < 1024**2:
         return f"{value / 1024:.{d}f} KB"
-    elif abs(value) < 1024 ** 3:
-        return f"{value / (1024 ** 2):.{d}f} MB"
-    elif abs(value) < 1024 ** 4:
-        return f"{value / (1024 ** 3):.{d}f} GB"
+    elif abs(value) < 1024**3:
+        return f"{value / (1024**2):.{d}f} MB"
+    elif abs(value) < 1024**4:
+        return f"{value / (1024**3):.{d}f} GB"
     else:
-        return f"{value / (1024 ** 4):.{d}f} TB"
+        return f"{value / (1024**4):.{d}f} TB"
 
 
 def get_bytes_tickvals_ticktext(y_min: float, y_max: float, num_ticks: int = 5) -> tuple:

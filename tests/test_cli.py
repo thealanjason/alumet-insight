@@ -127,10 +127,17 @@ class CLIValidationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = self._make_dir(tmp)
             with self.assertRaises(SystemExit):
-                _run_cli([
-                    str(root), "--export-csv", str(tmp),
-                    "--metric-id", "x", "--metric-name", "y",
-                ])
+                _run_cli(
+                    [
+                        str(root),
+                        "--export-csv",
+                        str(tmp),
+                        "--metric-id",
+                        "x",
+                        "--metric-name",
+                        "y",
+                    ]
+                )
 
     def test_cpu_core_without_kernel_category_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -183,10 +190,15 @@ class CLIValidationTests(unittest.TestCase):
             stderr = io.StringIO()
             with patch("sys.stderr", stderr):
                 with self.assertRaises(SystemExit):
-                    _run_cli([
-                        str(root), "--export-csv", str(tmp),
-                        "--compare-metric-id", NVML_POWER_ID,
-                    ])
+                    _run_cli(
+                        [
+                            str(root),
+                            "--export-csv",
+                            str(tmp),
+                            "--compare-metric-id",
+                            NVML_POWER_ID,
+                        ]
+                    )
             self.assertIn("--compare-metric-id requires --metric-id", stderr.getvalue())
 
     def test_compare_same_ids_rejected(self):
@@ -196,10 +208,17 @@ class CLIValidationTests(unittest.TestCase):
             stderr = io.StringIO()
             with patch("sys.stderr", stderr):
                 with self.assertRaises(SystemExit):
-                    _run_cli([
-                        str(root), "--export-csv", str(tmp),
-                        "--metric-id", metric_id, "--compare-metric-id", metric_id,
-                    ])
+                    _run_cli(
+                        [
+                            str(root),
+                            "--export-csv",
+                            str(tmp),
+                            "--metric-id",
+                            metric_id,
+                            "--compare-metric-id",
+                            metric_id,
+                        ]
+                    )
             self.assertIn("must name two different series", stderr.getvalue())
 
     def test_scatter_without_compare_rejected(self):
@@ -216,12 +235,18 @@ class CLIValidationTests(unittest.TestCase):
             root = self._make_dir(tmp)
             out = Path(tmp) / "export"
             with patch("builtins.print"):
-                _run_cli([
-                    str(root), "--export-csv", str(out),
-                    "--metric-id", CPU_PERCENT_ID,
-                    "--compare-metric-id", NVML_POWER_ID,
-                    "--scatter",
-                ])
+                _run_cli(
+                    [
+                        str(root),
+                        "--export-csv",
+                        str(out),
+                        "--metric-id",
+                        CPU_PERCENT_ID,
+                        "--compare-metric-id",
+                        NVML_POWER_ID,
+                        "--scatter",
+                    ]
+                )
             self.assertTrue(any(out.rglob("*.csv")))
 
     def test_export_comparative_csv_and_figure(self):
@@ -231,13 +256,19 @@ class CLIValidationTests(unittest.TestCase):
             root = self._make_dir(tmp)
             out = Path(tmp) / "export"
             with patch("builtins.print") as mock_print:
-                _run_cli([
-                    str(root),
-                    "--export-csv", str(out),
-                    "--export-figures", str(out),
-                    "--metric-id", x_id,
-                    "--compare-metric-id", y_id,
-                ])
+                _run_cli(
+                    [
+                        str(root),
+                        "--export-csv",
+                        str(out),
+                        "--export-figures",
+                        str(out),
+                        "--metric-id",
+                        x_id,
+                        "--compare-metric-id",
+                        y_id,
+                    ]
+                )
             printed = " ".join(str(call[0][0]) for call in mock_print.call_args_list if call[0])
             self.assertIn("Comparative mode: dual_axis", printed)
             tables = [pd.read_csv(path) for path in out.rglob("*.csv")]

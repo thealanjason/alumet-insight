@@ -3,13 +3,13 @@ import re
 import unittest
 
 from cli_branding import (
+    _STACKED_MIN_COLUMNS,
+    _WIDE_MIN_COLUMNS,
     LOGO_ANSI,
     LOGO_COMPACT,
     LOGO_PLAIN,
     LOGO_PLAIN_STACKED,
     LOGO_PLAIN_WIDE,
-    _STACKED_MIN_COLUMNS,
-    _WIDE_MIN_COLUMNS,
     print_logo,
     select_logo_plain,
 )

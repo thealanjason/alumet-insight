@@ -6,16 +6,19 @@ from dash import html
 
 from backend.formatting import format_metric_title, split_metric_title
 from backend.metrics import DeviceClass, device_class, device_class_label
-from palette import DEVICE_CLASS_COLORS_DARK, DEVICE_CLASS_COLORS_LIGHT, plot_pair_colors, process_band_rgba
-
+from palette import (
+    DEVICE_CLASS_COLORS_DARK,
+    DEVICE_CLASS_COLORS_LIGHT,
+    process_band_rgba,
+)
 
 # ---------------------------------------------------------------------------
 # Color constants (Nord palette)
 # ---------------------------------------------------------------------------
 
-COLOR_PRIMARY = "#5E81AC"   # primary action button (Visualize)
-COLOR_DANGER  = "#BF616A"   # destructive action button (Reset)
-COLOR_LOADING = "#88C0D0"   # loading spinner
+COLOR_PRIMARY = "#5E81AC"  # primary action button (Visualize)
+COLOR_DANGER = "#BF616A"  # destructive action button (Reset)
+COLOR_LOADING = "#88C0D0"  # loading spinner
 
 
 # ---------------------------------------------------------------------------
@@ -77,6 +80,7 @@ GRID_DATA_MARGIN = {"l": GRID_YAXIS_LEFT_MARGIN, "r": 12, "t": 8, "b": 36}
 # Alert helpers
 # ---------------------------------------------------------------------------
 
+
 def status_alert_class(color: str) -> str:
     """Return CSS classes for the muted sidebar status panel."""
     return f"status-alert status-alert-{color}"
@@ -112,6 +116,7 @@ def status_alert(
 # Figure theming
 # ---------------------------------------------------------------------------
 
+
 def device_class_color(metric_id: str | DeviceClass, use_light_mode: bool = False) -> str:
     """Theme-aware color of a device class, for its tag and for single-series lines."""
     cls = metric_id if isinstance(metric_id, DeviceClass) else device_class(metric_id)
@@ -146,7 +151,7 @@ def format_device_class_title_html(
     name, meta = split_metric_title(format_metric_title(metric_id, derived=False))
     if derived:
         name = f"{name} (derived)"
-    title = f'{device_class_tag_html(metric_id, use_light_mode)} {name}'
+    title = f"{device_class_tag_html(metric_id, use_light_mode)} {name}"
     return f'{title}<br><span style="font-size:11px">{meta}</span>' if meta else title
 
 
@@ -265,6 +270,7 @@ def empty_theme_figure(use_light_mode: bool = False, title: str = "") -> go.Figu
     if title:
         fig.update_layout(title=dict(text=title, x=0.5))
     return apply_figure_theme(fig, use_light_mode)
+
 
 def set_plotly_rgba(color: str, alpha: float = 0.15) -> str:
     """Convert a Plotly color string to an rgba fill with the given alpha."""
