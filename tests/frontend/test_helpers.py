@@ -12,11 +12,7 @@ from frontend.layout import (
     is_empty_tab_placeholder,
     tab_body_action,
 )
-from frontend.style import (
-    DEVICE_CLASS_COLORS_DARK,
-    DEVICE_CLASS_COLORS_LIGHT,
-    plot_pair_colors,
-)
+from palette import DEVICE_CLASS_COLORS_DARK, DEVICE_CLASS_COLORS_LIGHT, plot_pair_colors
 from tests.fixtures import processed_rows
 
 

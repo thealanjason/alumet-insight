@@ -51,8 +51,8 @@ from frontend.style import (
     device_class_key,
     device_class_tag_html,
     empty_theme_figure,
-    plot_pair_colors,
 )
+from palette import plot_pair_colors
 
 # ---------------------------------------------------------------------------
 # Helpers

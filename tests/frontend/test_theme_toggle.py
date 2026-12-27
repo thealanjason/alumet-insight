@@ -19,7 +19,8 @@ from plotly.offline import get_plotlyjs
 
 from backend.metrics import MetricOrigin
 from frontend.figures import create_all_timeseries_plots
-from frontend.style import apply_figure_theme, device_class_tag_html, plot_pair_colors
+from frontend.style import apply_figure_theme, device_class_tag_html
+from palette import plot_pair_colors
 
 ROOT = Path(__file__).resolve().parents[2]
 FIREFOX = shutil.which("firefox")
