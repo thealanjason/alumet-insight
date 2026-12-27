@@ -349,7 +349,7 @@ def clear_filtered_on_dataset_change(_processed_df_data, previous_filtered):
     _delete_store_caches(previous_filtered)
 
 
-# Tab visibility and viewport sizing (see assets/tab_panel_layout.js)
+# Tab visibility and viewport sizing (see frontend/assets/tab_panel_layout.js)
 app.clientside_callback(
     ClientsideFunction(namespace="tab_panel", function_name="toggleTabPanels"),
     Output("time-series-content", "className"),
