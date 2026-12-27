@@ -1,6 +1,6 @@
 """Switch themes in a real browser and compare with plots built in the target theme.
 
-Each plot is switched by assets/figure_theme.js, then every SVG element is compared
+Each plot is switched by frontend/assets/figure_theme.js, then every SVG element is compared
 with the same figure built natively in that theme. Skipped when Firefox is missing.
 """
 
@@ -187,7 +187,7 @@ def _figures() -> dict:
 def run_in_firefox(figures: dict, script: str, page_js: str = PAGE_JS, timeout: int = 180) -> dict:
     """Open one page with the given theme script and return the JSON it posts back."""
     plotly_js = get_plotlyjs().encode()
-    css = (ROOT / "assets" / "custom.css").read_text(encoding="utf-8")
+    css = (ROOT / "frontend" / "assets" / "custom.css").read_text(encoding="utf-8")
     page = (
         f'<!doctype html><html><head><meta charset="utf-8"><style>{css}</style>'
         '<style>html, body {height: auto !important; overflow: auto !important}</style>'
@@ -235,7 +235,7 @@ def run_in_firefox(figures: dict, script: str, page_js: str = PAGE_JS, timeout: 
 @unittest.skipUnless(FIREFOX, "Firefox is not installed")
 class TestThemeToggle(unittest.TestCase):
     def test_switched_plots_match_native_plots(self):
-        script = (ROOT / "assets" / "figure_theme.js").read_text(encoding="utf-8")
+        script = (ROOT / "frontend" / "assets" / "figure_theme.js").read_text(encoding="utf-8")
         result = run_in_firefox(_figures(), script)
         self.assertIsNone(result.get("error"))
         self.assertEqual(result["failures"], {}, json.dumps(result["failures"], indent=1, ensure_ascii=False))
