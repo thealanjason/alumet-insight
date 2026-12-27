@@ -1,10 +1,11 @@
 """Frontend UI helpers for Dash dropdown formatting."""
 
 import json
-import pandas as pd
 from typing import Optional
 
-from backend.categories import available_category_values, CATEGORY_LABELS
+import pandas as pd
+
+from backend.categories import CATEGORY_LABELS, available_category_values
 
 
 def normalize_dropdown_value(x):
@@ -21,6 +22,7 @@ def available_category_options(df_processed: pd.DataFrame) -> list[dict[str, str
     """Return category options in Dash dropdowns."""
     return [{"label": CATEGORY_LABELS[value], "value": value} for value in available_category_values(df_processed)]
 
+
 def triggered_component_type(triggered_prop_id: str) -> str | None:
     """Extract the matched component `type` from a Dash callback prop id."""
     if ".value" not in triggered_prop_id:
@@ -32,13 +34,14 @@ def triggered_component_type(triggered_prop_id: str) -> str | None:
     component_type = id_dict.get("type")
     return component_type if isinstance(component_type, str) else None
 
+
 def ensure_timestamp_datetime(df: pd.DataFrame) -> pd.DataFrame:
     """
     Ensure timestamp column is datetime64 dtype.
-    
+
     Args:
         df: DataFrame to ensure timestamp column is datetime64 dtype
-    
+
     Returns:
         DataFrame with timestamp column as datetime64 dtype
     """

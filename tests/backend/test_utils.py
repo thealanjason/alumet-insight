@@ -1,12 +1,12 @@
+import base64
 import tempfile
 import unittest
 from pathlib import Path
 
 import pandas as pd
 
-import base64
-
 from backend.utils import (
+    experiment_name_from_upload_filenames,
     extract_pid_from_content,
     find_measurement_file_in_directory,
     is_cpu_from_content,
@@ -14,10 +14,9 @@ from backend.utils import (
     is_gpu_from_content,
     is_gpu_from_metrics,
     prefer_relative_upload_paths,
-    experiment_name_from_upload_filenames,
-    save_upload_to_temp_dir,
     read_file_content,
     safe_filename,
+    save_upload_to_temp_dir,
 )
 
 
@@ -109,9 +108,7 @@ class UtilsTests(unittest.TestCase):
             "runA",
         )
         self.assertEqual(
-            experiment_name_from_upload_filenames(
-                ["runA/data.csv", "alumet-output-runA.csv", "notes.md"]
-            ),
+            experiment_name_from_upload_filenames(["runA/data.csv", "alumet-output-runA.csv", "notes.md"]),
             "runA",
         )
         self.assertEqual(experiment_name_from_upload_filenames(None), "N/A")

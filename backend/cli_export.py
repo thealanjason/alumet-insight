@@ -226,9 +226,7 @@ def export_comparative_csv(
     scatter: bool = False,
 ) -> list[Path]:
     """Export one aligned/comparative CSV under ``output_root/comparative/csv/``."""
-    start, end = _comparative_window(
-        data, process_specific=process_specific, start_time=start_time, end_time=end_time
-    )
+    start, end = _comparative_window(data, process_specific=process_specific, start_time=start_time, end_time=end_time)
     table, filename = comparative_download_table(
         data.processed_df, x_metric_id, y_metric_id, start, end, scatter=scatter
     )
@@ -255,9 +253,7 @@ def export_comparative_figure(
     scatter: bool = False,
 ) -> list[Path]:
     """Export one comparative figure under ``output_root/comparative/plots/``."""
-    start, end = _comparative_window(
-        data, process_specific=process_specific, start_time=start_time, end_time=end_time
-    )
+    start, end = _comparative_window(data, process_specific=process_specific, start_time=start_time, end_time=end_time)
     plots_dir = Path(output_root) / "comparative" / "plots"
     stem = safe_filename(f"xy_{x_metric_id}_vs_{y_metric_id}")
     if scatter:

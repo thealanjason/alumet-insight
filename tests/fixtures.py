@@ -16,7 +16,6 @@ import pandas as pd
 from backend.data import AlumetData
 from backend.metrics import MetricId
 
-
 DEFAULT_START = pd.Timestamp("2024-01-01")
 
 # IDs that appear in CLI, export, category, figure, and comparative tests.
@@ -124,10 +123,7 @@ def catalog_rows() -> pd.DataFrame:
 def topo_uncertain_attributed_energy_excerpt() -> pd.DataFrame:
     """Portion of ``08_topo_uncertain`` pid 348709 from ``telemetry.csv``."""
     pid = "348709"
-    cpu_id = (
-        f"attributed_energy_cpu_J_R_local_machine__C_process_{pid}_A_"
-        "domain=package_total,kind=total"
-    )
+    cpu_id = f"attributed_energy_cpu_J_R_local_machine__C_process_{pid}_A_domain=package_total,kind=total"
     gpu_id = f"attributed_energy_gpu_J_R_gpu_00000000:DA:00.0_C_process_{pid}_A_"
     cpu = pd.DataFrame(
         {
@@ -220,12 +216,16 @@ def make_alumetdata_stub(
     data._csv_path = Path("run.csv")
     data._log_path = Path("run.log")
     data._log_content = log_content
-    data._df_source = source_df if source_df is not None else pd.DataFrame(
-        {
-            "timestamp": pd.date_range(DEFAULT_START, periods=2, freq="s"),
-            "consumer_kind": ["process", "process"],
-            "value": [1.0, 2.0],
-        }
+    data._df_source = (
+        source_df
+        if source_df is not None
+        else pd.DataFrame(
+            {
+                "timestamp": pd.date_range(DEFAULT_START, periods=2, freq="s"),
+                "consumer_kind": ["process", "process"],
+                "value": [1.0, 2.0],
+            }
+        )
     )
     data._df_processed = processed_df if processed_df is not None else processed_rows()
     return data

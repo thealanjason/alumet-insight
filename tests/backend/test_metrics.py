@@ -1,7 +1,5 @@
 import unittest
 
-import pandas as pd
-
 from backend.metrics import (
     DeviceClass,
     MetricId,
@@ -414,6 +412,7 @@ class MetricUnitTests(unittest.TestCase):
             device_class("grace_instant_power_μW_R_cpu_package_0_C_local_machine_A_sensor=sysio"),
             DeviceClass.OTHER,
         )
+
 
 if __name__ == "__main__":
     unittest.main()

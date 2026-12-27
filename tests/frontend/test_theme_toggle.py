@@ -190,7 +190,7 @@ def run_in_firefox(figures: dict, script: str, page_js: str = PAGE_JS, timeout: 
     css = (ROOT / "frontend" / "assets" / "custom.css").read_text(encoding="utf-8")
     page = (
         f'<!doctype html><html><head><meta charset="utf-8"><style>{css}</style>'
-        '<style>html, body {height: auto !important; overflow: auto !important}</style>'
+        "<style>html, body {height: auto !important; overflow: auto !important}</style>"
         f'<script src="/plotly.js"></script><script>{script}</script></head>'
         f"<body><script>{page_js.replace('__FIGS__', json.dumps(figures))}</script></body></html>"
     ).encode()

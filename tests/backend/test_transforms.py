@@ -3,8 +3,10 @@ import unittest
 import pandas as pd
 
 from backend.transforms import (
+    align_running_total_xy,
     align_xrange_tz,
     align_xy_metrics,
+    comparative_cumulative_xy,
     comparative_download_table,
     comparative_export_xy,
     comparative_metric_ids,
@@ -14,8 +16,6 @@ from backend.transforms import (
     get_process_time_range_from_df,
     normalize_to_si,
     normalize_to_si_polars,
-    align_running_total_xy,
-    comparative_cumulative_xy,
     prepare_xy_download,
     xy_running_totals,
 )
@@ -312,13 +312,9 @@ class TransformsTests(unittest.TestCase):
         _, slashed = prepare_xy_download(plot_frame, "bad/id", "also bad")
         self.assertNotIn("/", slashed)
         scatter_plot = comparative_xy_frame(df, CPU_ENERGY_ID, GPU_ENERGY_ID, start, end, scatter=True)
-        scatter_table, _ = comparative_download_table(
-            df, CPU_ENERGY_ID, GPU_ENERGY_ID, start, end, scatter=True
-        )
+        scatter_table, _ = comparative_download_table(df, CPU_ENERGY_ID, GPU_ENERGY_ID, start, end, scatter=True)
         scatter_renamed, _ = prepare_xy_download(scatter_plot, CPU_ENERGY_ID, GPU_ENERGY_ID)
-        pd.testing.assert_frame_equal(
-            scatter_table.reset_index(drop=True), scatter_renamed.reset_index(drop=True)
-        )
+        pd.testing.assert_frame_equal(scatter_table.reset_index(drop=True), scatter_renamed.reset_index(drop=True))
 
     def test_comparative_export_xy_keeps_leading_unmatched_samples_as_nan(self):
         x_id = "mem_available_B_R_host__C_process_1_A_"

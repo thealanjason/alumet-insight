@@ -56,7 +56,6 @@ from frontend.style import (
     status_alert_class,
 )
 
-
 # ---------------------------------------------------------------------------
 # Callbacks
 # ---------------------------------------------------------------------------
@@ -278,11 +277,21 @@ def update_timeseries_plot(
 
     if not processed_df_data:
         delete_cached_dataframe(previous_filtered_id)
-        return dbc.Alert("No data available.", color="warning", className=status_alert_class("warning")), None, legend_hidden, None
+        return (
+            dbc.Alert("No data available.", color="warning", className=status_alert_class("warning")),
+            None,
+            legend_hidden,
+            None,
+        )
 
     if not selected_category:
         delete_cached_dataframe(previous_filtered_id)
-        return dbc.Alert("Please select a metric category.", color="warning", className=status_alert_class("warning")), None, legend_hidden, None
+        return (
+            dbc.Alert("Please select a metric category.", color="warning", className=status_alert_class("warning")),
+            None,
+            legend_hidden,
+            None,
+        )
 
     df_processed = df_from_store(processed_df_data)
     ensure_timestamp_datetime(df_processed)
@@ -311,7 +320,14 @@ def update_timeseries_plot(
 
     if df_filtered.empty:
         delete_cached_dataframe(previous_filtered_id)
-        return dbc.Alert("No data available for the selected category.", color="warning", className=status_alert_class("warning")), None, legend_hidden, None
+        return (
+            dbc.Alert(
+                "No data available for the selected category.", color="warning", className=status_alert_class("warning")
+            ),
+            None,
+            legend_hidden,
+            None,
+        )
 
     proc_start, proc_end = parse_process_time_range_store(process_time_range)
 
@@ -660,7 +676,9 @@ def _figure_from_axis_defaults(defaults: dict, metric_order: list) -> dict:
 
 def _same_time_window(left, right) -> bool:
     try:
-        return pd.to_datetime(left[0]) == pd.to_datetime(right[0]) and pd.to_datetime(left[1]) == pd.to_datetime(right[1])
+        return pd.to_datetime(left[0]) == pd.to_datetime(right[0]) and pd.to_datetime(left[1]) == pd.to_datetime(
+            right[1]
+        )
     except (TypeError, ValueError):
         return False
 
@@ -714,9 +732,8 @@ def patch_timeseries_on_zoom(relayout_data, filtered_df_store, shared_yaxis_togg
         return dash.no_update, dash.no_update
     else:
         x0, x1 = window
-        if (
-            zoom_state.get("mode") == "zoom"
-            and _same_time_window((zoom_state.get("x0"), zoom_state.get("x1")), (x0, x1))
+        if zoom_state.get("mode") == "zoom" and _same_time_window(
+            (zoom_state.get("x0"), zoom_state.get("x1")), (x0, x1)
         ):
             return dash.no_update, dash.no_update
         next_state = {"mode": "zoom", "x0": x0, "x1": x1}

@@ -30,6 +30,7 @@ import sys
 def _cli_help() -> bool:
     if len(sys.argv) >= 3 and sys.argv[1] == "cli" and sys.argv[2] in ("-h", "--help"):
         from cli import main as cli_main
+
         cli_main(["--help"])
         return True
     return False

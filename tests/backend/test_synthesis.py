@@ -20,7 +20,7 @@ from backend.synthesis import (
 from tests.fixtures import attributed_energy_source_rows, topo_uncertain_attributed_energy_excerpt
 
 # t         CPU               GPU
-# 0         1                 
+# 0         1
 # 1                           2
 # 2         3
 TOY_CUMSUM_FFILL_INTERVAL_J = [1.0, 2.0, 3.0]
@@ -45,8 +45,7 @@ def _process_energy(
         rows.append(
             {
                 "metric_id": (
-                    f"attributed_energy_cpu_J_R_local_machine__C_process_{pid}_A_"
-                    "domain=package_total,kind=total"
+                    f"attributed_energy_cpu_J_R_local_machine__C_process_{pid}_A_domain=package_total,kind=total"
                 ),
                 "base_metric": "attributed_energy_cpu_J",
                 "timestamp": pd.Timestamp(timestamp),
@@ -86,11 +85,7 @@ def _process_consumer(metric_id) -> str | None:
 def _for_consumer(df: pd.DataFrame, consumer: str) -> pd.DataFrame:
     if df.empty:
         return df.copy()
-    return (
-        df.loc[df["metric_id"].map(_process_consumer) == consumer]
-        .sort_values("timestamp")
-        .reset_index(drop=True)
-    )
+    return df.loc[df["metric_id"].map(_process_consumer) == consumer].sort_values("timestamp").reset_index(drop=True)
 
 
 def _observed_metric_for_consumer(df: pd.DataFrame, base_metric: str, consumer: str) -> pd.DataFrame:
@@ -153,8 +148,7 @@ def _power_covering(power: pd.DataFrame, timestamp) -> float:
         return 0.0
     target = _timestamp_ns(timestamp)
     covering = power.loc[
-        power["interval_start"].map(_timestamp_ns).lt(target)
-        & power["timestamp"].map(_timestamp_ns).ge(target)
+        power["interval_start"].map(_timestamp_ns).lt(target) & power["timestamp"].map(_timestamp_ns).ge(target)
     ]
     if covering.empty:
         return 0.0
@@ -394,18 +388,14 @@ class _SynthesisAssertions(unittest.TestCase):
     def _cpu_for_process_total(self, cpu: pd.DataFrame) -> pd.DataFrame:
         if cpu.empty:
             return cpu.copy()
-        selected = _select_attributed_cpu_rows(
-            _attach_process_identity(cpu[["metric_id", "timestamp", "value"]])
-        )
+        selected = _select_attributed_cpu_rows(_attach_process_identity(cpu[["metric_id", "timestamp", "value"]]))
         if selected.empty:
             return selected
         return selected.sort_values("timestamp").reset_index(drop=True)
 
     def _assert_energy_conservation(self, processed: pd.DataFrame) -> None:
         observed = observed_only(processed)
-        consumers = sorted(
-            {consumer for consumer in observed["metric_id"].map(_process_consumer) if consumer}
-        )
+        consumers = sorted({consumer for consumer in observed["metric_id"].map(_process_consumer) if consumer})
         self.assertTrue(consumers, "expected process-attributed energy rows")
         for consumer in consumers:
             self._assert_energy_conservation_for_consumer(observed, consumer)
@@ -417,9 +407,7 @@ class _SynthesisAssertions(unittest.TestCase):
         total = _observed_metric_for_consumer(observed, "attributed_energy_total_J", consumer)
         cpu_cum = _observed_metric_for_consumer(observed, "attributed_energy_cpu_cumulative_J", consumer)
         gpu_cum = _observed_metric_for_consumer(observed, "attributed_energy_gpu_cumulative_J", consumer)
-        gpu_total_cum = _observed_metric_for_consumer(
-            observed, "attributed_energy_gpu_total_cumulative_J", consumer
-        )
+        gpu_total_cum = _observed_metric_for_consumer(observed, "attributed_energy_gpu_total_cumulative_J", consumer)
         total_cum = _observed_metric_for_consumer(observed, "attributed_energy_total_cumulative_J", consumer)
         gpu_total_power = _observed_metric_for_consumer(observed, "attributed_power_gpu_total_W", consumer)
         total_power = _observed_metric_for_consumer(observed, "attributed_power_total_W", consumer)
@@ -468,7 +456,10 @@ class _SynthesisAssertions(unittest.TestCase):
         self._assert_cumulative_is_cumsum(total, total_cum, label=f"{consumer} process total")
         self._assert_total_power_is_component_sum(
             total_power,
-            [self._series_power(observed, str(energy_id)) for energy_id in cpu_for_total["metric_id"].astype(str).unique()]
+            [
+                self._series_power(observed, str(energy_id))
+                for energy_id in cpu_for_total["metric_id"].astype(str).unique()
+            ]
             + [self._series_power(observed, str(energy_id)) for energy_id in gpu["metric_id"].astype(str).unique()],
             label=f"{consumer} process total",
         )
@@ -621,17 +612,17 @@ class EnergyTotalTests(_SynthesisAssertions):
         )
         self.assertAlmostEqual(
             float(
-                _observed_metric_for_consumer(
-                    processed, "attributed_energy_total_cumulative_J", "process_11"
-                )["value"].iloc[-1]
+                _observed_metric_for_consumer(processed, "attributed_energy_total_cumulative_J", "process_11")[
+                    "value"
+                ].iloc[-1]
             ),
             14.0,
         )
         self.assertAlmostEqual(
             float(
-                _observed_metric_for_consumer(
-                    processed, "attributed_energy_total_cumulative_J", "process_22"
-                )["value"].iloc[-1]
+                _observed_metric_for_consumer(processed, "attributed_energy_total_cumulative_J", "process_22")[
+                    "value"
+                ].iloc[-1]
             ),
             1400.0,
         )
@@ -682,9 +673,7 @@ class EnergyTotalTests(_SynthesisAssertions):
         )
 
     def test_resynthesis_does_not_readd_totals_or_cumulatives(self):
-        df = _process_energy(
-            ["2024-01-01 00:00:00", "2024-01-01 00:00:02"], [1.0, 3.0], ["2024-01-01 00:00:01"], [2.0]
-        )
+        df = _process_energy(["2024-01-01 00:00:00", "2024-01-01 00:00:02"], [1.0, 3.0], ["2024-01-01 00:00:01"], [2.0])
         processed = synthesize_derived_metrics(df)
         self._assert_energy_conservation(processed)
         first = _observed_metric(processed, "attributed_energy_total_J")
@@ -984,7 +973,9 @@ class CumsumAlignTests(_SynthesisAssertions):
         self.assertEqual(oracle["cumulative_J"].tolist(), TOY_CUMSUM_INTERP_CUMULATIVE_J)
         self.assertEqual(rejected["interval_J"].tolist(), TOY_CUMSUM_FFILL_INTERVAL_J)
         production = _observed_metric(
-            synthesize_attributed_energy_total(_process_energy(cpu["timestamp"], cpu["value"], gpu["timestamp"], gpu["value"])),
+            synthesize_attributed_energy_total(
+                _process_energy(cpu["timestamp"], cpu["value"], gpu["timestamp"], gpu["value"])
+            ),
             "attributed_energy_total_J",
         )
         self._assert_matches_cumsum_interp(production, cpu, gpu, label="toy cumsum_interp")

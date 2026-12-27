@@ -9,6 +9,7 @@ Default behavior keeps frames in a bounded in-memory LRU only.
 Pass `persist_to_disk=True` when a Parquet backup is needed (e.g. tests that
 evict memory and reload from disk).
 """
+
 import atexit
 import shutil
 import tempfile

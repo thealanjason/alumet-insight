@@ -99,8 +99,7 @@ class HelpersTests(unittest.TestCase):
 
     def test_comparative_accents_avoid_device_class_colors(self):
         forbidden = {
-            color.upper()
-            for color in (*DEVICE_CLASS_COLORS_DARK.values(), *DEVICE_CLASS_COLORS_LIGHT.values())
+            color.upper() for color in (*DEVICE_CLASS_COLORS_DARK.values(), *DEVICE_CLASS_COLORS_LIGHT.values())
         }
         dark = plot_pair_colors(False)
         light = plot_pair_colors(True)

@@ -58,10 +58,10 @@ from frontend.style import (
     status_alert_class,
 )
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _series_metric_id(df_series: pd.DataFrame, metric: str) -> str:
     """Prefer the resolved full metric_id when a filtered series is unique."""
@@ -174,10 +174,7 @@ def cascade_filter_options(
     if triggered_key in FILTER_KIND_CHILD:
         reset_keys.add(FILTER_KIND_CHILD[triggered_key])
 
-    eff = {
-        key: _pick_filter_value(user[key], opts_all[key], reset=key in reset_keys)
-        for key in FILTER_KEYS
-    }
+    eff = {key: _pick_filter_value(user[key], opts_all[key], reset=key in reset_keys) for key in FILTER_KEYS}
 
     remaining = dfm
     if triggered_key and eff[triggered_key] is not None:
@@ -488,6 +485,7 @@ def apply_visible_yaxis_range(fig: dict, x0, x1) -> None:
         layout["yaxis"].pop("tickvals", None)
         layout["yaxis"].pop("ticktext", None)
 
+
 def _filter_slot(cell_index: str, label: str, dropdown_type: str, container_type: str) -> html.Div:
     """One inline filter control in the process-specific toolbar."""
     return html.Div(
@@ -520,10 +518,7 @@ def _build_grid_cell(
     """Build one viewport-fitted cell for the 2x2 process-specific grid."""
     cell_index = f"{i}-{j}"
     derived_metrics = derived_metrics or set()
-    metric_options = [
-        metric_choice_option(metric, derived=metric in derived_metrics)
-        for metric in unique_metrics
-    ]
+    metric_options = [metric_choice_option(metric, derived=metric in derived_metrics) for metric in unique_metrics]
     empty_figure = grid_message_figure(go.Figure(), "Select a metric", use_light_mode)
 
     return html.Div(
@@ -642,6 +637,7 @@ def build_process_grid_card(
 # Callbacks
 # ---------------------------------------------------------------------------
 
+
 def _hover_text(value: Any) -> str:
     """Raw dropdown value for native hover; no device-class prefix."""
     if value is None:
@@ -695,9 +691,7 @@ def update_process_device_class_chip(metric, rk, rid, ck, cid, la, use_light_mod
 def build_process_specific_tab(
     tab_value, processed_df_data, process_time_range, _prefetch, current_children, use_light_mode
 ):
-    action = tab_body_action(
-        ctx.triggered_id, tab_value, "process-specific-tab", current_children
-    )
+    action = tab_body_action(ctx.triggered_id, tab_value, "process-specific-tab", current_children)
     if action == "keep":
         return dash.no_update
     if not processed_df_data or not process_time_range:
@@ -829,8 +823,7 @@ def update_grid_plot_match(metric, rk, rid, ck, cid, la, use_light_mode, process
         missing = [
             FILTER_LABEL_MAP[key]
             for key in FILTER_KEYS
-            if cascade[key].get("show", len(cascade[key]["options"]) > 1)
-            and cascade[key]["effective"] is None
+            if cascade[key].get("show", len(cascade[key]["options"]) > 1) and cascade[key]["effective"] is None
         ]
 
         message = "Please complete selections: " + (", ".join(missing) if missing else "more filters")
@@ -988,9 +981,7 @@ def sync_grid_plot_zoom(rd_00, rd_01, rd_10, rd_11, current_shared_range):
     if not shared_range:
         return unchanged, dash.no_update
     patches = [
-        _patch_remembered_grid_cell(f"{i}-{j}", shared_range)
-        for i in range(GRID_SIZE)
-        for j in range(GRID_SIZE)
+        _patch_remembered_grid_cell(f"{i}-{j}", shared_range) for i in range(GRID_SIZE) for j in range(GRID_SIZE)
     ]
     return patches, shared_range
 

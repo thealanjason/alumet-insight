@@ -3,6 +3,7 @@ import unittest
 
 import numpy as np
 import pandas as pd
+
 from backend.counterdiff import expand_counterdiff_rows
 from backend.data import finalize_processed_dataframe
 from frontend.panes.process_specific import (
@@ -16,6 +17,8 @@ from frontend.panes.process_specific import (
     unique_nonempty,
     update_grid_plot_match,
 )
+
+
 class ProcessSpecificTests(unittest.TestCase):
     def test_unique_nonempty_and_normalize_filter_columns(self):
         series = pd.Series(["cpu", "", None, "gpu", "cpu"])
@@ -148,9 +151,7 @@ class ProcessSpecificTests(unittest.TestCase):
         self.assertEqual(after_cid["rid"]["options"], ["00000000:3F:00.0", "00000000:DA:00.0"])
         self.assertTrue(after_cid["rid"]["show"])
 
-        after_rid = cascade_filter_options(
-            normed, "gpu", "00000000:3F:00.0", "process", "250510", None
-        )
+        after_rid = cascade_filter_options(normed, "gpu", "00000000:3F:00.0", "process", "250510", None)
         self.assertEqual(after_rid["rid"]["effective"], "00000000:3F:00.0")
         self.assertEqual(after_rid["cid"]["effective"], "250510")
         self.assertEqual(after_rid["rid"]["options"], ["00000000:3F:00.0", "00000000:DA:00.0"])
@@ -215,9 +216,7 @@ class ProcessSpecificTests(unittest.TestCase):
         both_gpus = ["00000000:3F:00.0", "00000000:DA:00.0"]
         both_pids = ["250510", "250511"]
 
-        locked_pair = cascade_filter_options(
-            normed, "gpu", "00000000:3F:00.0", "process", "250510", None
-        )
+        locked_pair = cascade_filter_options(normed, "gpu", "00000000:3F:00.0", "process", "250510", None)
         self.assertEqual(locked_pair["rid"]["options"], both_gpus)
         self.assertEqual(locked_pair["cid"]["options"], both_pids)
 

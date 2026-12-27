@@ -31,6 +31,17 @@ cd alumet-insight
 uv sync --extra dev
 ```
 
+> [!NOTE]
+> Contributors should keep the tree formatted and lint-clean. Install the Git hook once, then format and lint with:
+>
+> ```bash
+> uv run pre-commit install
+> uv run ruff format .
+> uv run ruff check .
+> ```
+>
+> CI checks the same rules on pull requests and does not rewrite commits.
+
 ## Usage
 
 Alumet Insight supports two modes. The **Dashboard** is the primary interface for interactively exploring experiments in the browser. The **Command Line Interface** run summaries, CSV exports, and plot saves from the terminal.

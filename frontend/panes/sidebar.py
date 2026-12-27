@@ -1,11 +1,18 @@
 """Lifecycle tab: callbacks for data loading, reset, process info, tab toggle, theme."""
 
 import shutil
+from pathlib import Path
 
 import dash
 from dash import ClientsideFunction, Input, Output, State
-from pathlib import Path
 
+from backend.data import AlumetData
+from backend.utils import (
+    experiment_name_from_upload_filenames,
+    find_measurement_file_in_directory,
+    prefer_relative_upload_paths,
+    save_upload_to_temp_dir,
+)
 from frontend.app import app
 from frontend.cache import cache_dataframe, cache_id_from_store, delete_cached_dataframe
 from frontend.layout import (
@@ -15,14 +22,6 @@ from frontend.layout import (
     upload_selected_children,
 )
 from frontend.style import status_alert
-from backend.data import AlumetData
-from backend.utils import (
-    prefer_relative_upload_paths,
-    experiment_name_from_upload_filenames,
-    find_measurement_file_in_directory,
-    save_upload_to_temp_dir,
-)
-
 
 # ---------------------------------------------------------------------------
 # Callbacks
@@ -216,9 +215,7 @@ def name_staged_upload(relative_paths, filenames, previous):
     """Fill the experiment name once folder prefixes arrive, without resending the files."""
     if not relative_paths or not isinstance(previous, dict) or not previous.get("path"):
         raise dash.exceptions.PreventUpdate
-    name = experiment_name_from_upload_filenames(
-        prefer_relative_upload_paths(filenames, relative_paths)
-    )
+    name = experiment_name_from_upload_filenames(prefer_relative_upload_paths(filenames, relative_paths))
     if not name or name == previous.get("name"):
         raise dash.exceptions.PreventUpdate
     return {**previous, "name": name}
@@ -314,9 +311,7 @@ def load_and_visualize(
         proc_start, proc_end = data.process_time_range
         pid = data.pid
         device = data.device
-        processed_cache_id = cache_dataframe(
-            data.handoff_processed_df(), prefix="processed", copy=False
-        )
+        processed_cache_id = cache_dataframe(data.handoff_processed_df(), prefix="processed", copy=False)
 
         status_msg = status_alert("success", "Data loaded successfully")
 

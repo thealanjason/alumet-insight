@@ -48,8 +48,8 @@ from frontend.style import (
     apply_figure_theme,
     device_class_chip,
     device_class_inline_name,
-    device_class_tag_html,
     device_class_key,
+    device_class_tag_html,
     empty_theme_figure,
     plot_pair_colors,
 )
@@ -257,9 +257,15 @@ def build_comparative_tab(
                                                 [
                                                     html.Label(
                                                         "Metric 1 (X-axis / Left Y-axis):",
-                                                        style={"color": "var(--app-text)", "fontWeight": "600", "fontSize": "1rem"},
+                                                        style={
+                                                            "color": "var(--app-text)",
+                                                            "fontWeight": "600",
+                                                            "fontSize": "1rem",
+                                                        },
                                                     ),
-                                                    html.Span(id="ps-xmetric-device-chip", className="device-class-chip"),
+                                                    html.Span(
+                                                        id="ps-xmetric-device-chip", className="device-class-chip"
+                                                    ),
                                                 ],
                                                 style={"display": "flex", "alignItems": "center", "gap": "8px"},
                                             ),
@@ -288,9 +294,15 @@ def build_comparative_tab(
                                                 [
                                                     html.Label(
                                                         "Metric 2 (Y-axis / Right Y-axis):",
-                                                        style={"color": "var(--app-text)", "fontWeight": "600", "fontSize": "1rem"},
+                                                        style={
+                                                            "color": "var(--app-text)",
+                                                            "fontWeight": "600",
+                                                            "fontSize": "1rem",
+                                                        },
                                                     ),
-                                                    html.Span(id="ps-ymetric-device-chip", className="device-class-chip"),
+                                                    html.Span(
+                                                        id="ps-ymetric-device-chip", className="device-class-chip"
+                                                    ),
                                                 ],
                                                 style={"display": "flex", "alignItems": "center", "gap": "8px"},
                                             ),
@@ -345,7 +357,12 @@ def build_comparative_tab(
                                         [
                                             dbc.Checklist(
                                                 id="scatter-toggle",
-                                                options=[{"label": " Show Scatter Plot (X-Y relationship)", "value": "scatter"}],
+                                                options=[
+                                                    {
+                                                        "label": " Show Scatter Plot (X-Y relationship)",
+                                                        "value": "scatter",
+                                                    }
+                                                ],
                                                 value=[],
                                                 inline=True,
                                                 style={"color": "var(--app-text)", "fontSize": "0.9rem"},
@@ -526,11 +543,14 @@ def update_comparative_metric_dropdowns(
     ],
     prevent_initial_call=True,
 )
-def render_comparative_xy_plot(
-    x_key, y_key, scatter_toggle, use_light_mode, processed_df_data, process_time_range
-):
+def render_comparative_xy_plot(x_key, y_key, scatter_toggle, use_light_mode, processed_df_data, process_time_range):
     fig, title = update_process_xy_plot(
-        metric_from_key(x_key), metric_from_key(y_key), scatter_toggle, use_light_mode, processed_df_data, process_time_range
+        metric_from_key(x_key),
+        metric_from_key(y_key),
+        scatter_toggle,
+        use_light_mode,
+        processed_df_data,
+        process_time_range,
     )
     meta = fig.layout.meta or {}
     equal_xy = bool(meta.get("equal_xy") if isinstance(meta, dict) else getattr(meta, "equal_xy", False))
@@ -677,15 +697,11 @@ def update_process_xy_plot(
         )
 
         if is_memory_metric(x_metric_id):
-            x_tickvals, x_ticktext = get_bytes_tickvals_ticktext(
-                dfxy["x"].min(), dfxy["x"].max(), num_ticks=5
-            )
+            x_tickvals, x_ticktext = get_bytes_tickvals_ticktext(dfxy["x"].min(), dfxy["x"].max(), num_ticks=5)
             xaxis_config["tickvals"] = x_tickvals
             xaxis_config["ticktext"] = x_ticktext
         if is_memory_metric(y_metric_id):
-            y_tickvals, y_ticktext = get_bytes_tickvals_ticktext(
-                dfxy["y"].min(), dfxy["y"].max(), num_ticks=5
-            )
+            y_tickvals, y_ticktext = get_bytes_tickvals_ticktext(dfxy["y"].min(), dfxy["y"].max(), num_ticks=5)
             yaxis_config["tickvals"] = y_tickvals
             yaxis_config["ticktext"] = y_ticktext
 
@@ -800,9 +816,7 @@ def update_process_xy_plot(
     State("scatter-toggle", "value"),
     prevent_initial_call=True,
 )
-def download_xy_csv(
-    n_clicks, x_key, y_key, processed_df_data, process_time_range, scatter_toggle
-):
+def download_xy_csv(n_clicks, x_key, y_key, processed_df_data, process_time_range, scatter_toggle):
     """Generate and download CSV for the X-Y comparative plot."""
     x_metric_id, y_metric_id = metric_from_key(x_key), metric_from_key(y_key)
     if not n_clicks or not processed_df_data or not x_metric_id or not y_metric_id:

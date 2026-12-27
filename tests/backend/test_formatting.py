@@ -16,7 +16,7 @@ class FormattingTests(unittest.TestCase):
     def test_format_bytes_ticklabel(self):
         self.assertEqual(format_bytes_ticklabel(512), "512 B")
         self.assertEqual(format_bytes_ticklabel(2048), "2.0 KB")
-        self.assertEqual(format_bytes_ticklabel(2048 ** 2), "4.0 MB")
+        self.assertEqual(format_bytes_ticklabel(2048**2), "4.0 MB")
 
     def test_get_bytes_tickvals_ticktext(self):
         tickvals, ticktext = get_bytes_tickvals_ticktext(0, 2048, num_ticks=3)
@@ -40,9 +40,9 @@ class FormattingTests(unittest.TestCase):
         self.assertFalse(title.startswith("CPU "))
         self.assertIn("attributed_energy_cpu_cumulative_J", title)
         self.assertTrue(title.endswith("(derived)"))
-        name, meta = split_metric_title(format_metric_title(
-            "attributed_energy_cpu_cumulative_J_R_local_machine__C_process_1_A_"
-        ))
+        name, meta = split_metric_title(
+            format_metric_title("attributed_energy_cpu_cumulative_J_R_local_machine__C_process_1_A_")
+        )
         self.assertEqual(name, "attributed_energy_cpu_cumulative_J")
         self.assertTrue(meta.startswith("R:"))
 

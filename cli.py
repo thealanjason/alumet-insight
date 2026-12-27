@@ -66,6 +66,7 @@ def _measurement_output_root(output_dir: str | Path, measurement_dir: str | Path
     measurement_name = Path(measurement_dir).expanduser().resolve().name
     return Path(output_dir).expanduser() / measurement_name
 
+
 class _CLIArgumentParser(argparse.ArgumentParser):
     """Print the CLI banner before argparse help text."""
 
@@ -74,6 +75,7 @@ class _CLIArgumentParser(argparse.ArgumentParser):
             file = sys.stderr
         print_logo(file=file)
         super().print_help(file=file)
+
 
 def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace, data: AlumetData) -> None:
     """Validate argument combinations before executing any action."""
@@ -108,23 +110,21 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace, da
             parser.error("--scatter requires --export-csv and/or --export-figures.")
 
     if args.metric_name and args.metric_name not in data.metrics:
-        parser.error(
-            f"Unknown --metric-name '{args.metric_name}'. "
-            f"Available: {', '.join(data.metrics)}"
-        )
+        parser.error(f"Unknown --metric-name '{args.metric_name}'. Available: {', '.join(data.metrics)}")
 
     if args.metric_id and args.metric_name:
         parser.error("--metric-id and --metric-name cannot be used together; they select at different granularities.")
 
     if args.metric_id and args.category:
         try:
-            validate_metric_id_in_category(data.processed_df, args.metric_id, args.category, selected_cpu_core=args.cpu_core)
+            validate_metric_id_in_category(
+                data.processed_df, args.metric_id, args.category, selected_cpu_core=args.cpu_core
+            )
         except ValueError as exc:
             parser.error(str(exc))
 
     if args.cpu_core and not (
-        args.category == "kernel_cpu_time"
-        or (args.metric_id and "kernel_cpu_time" in args.metric_id)
+        args.category == "kernel_cpu_time" or (args.metric_id and "kernel_cpu_time" in args.metric_id)
     ):
         parser.error("--cpu-core is only valid with --category kernel_cpu_time or a kernel_cpu_time metric ID.")
 
@@ -148,13 +148,16 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace, da
 
     has_export = args.export_csv or args.export_figures
     if args.metric_name and has_export:
-        parser.error("--metric-name is for discovery only (use with --list-metric-ids). For export use --metric-id or --category.")
+        parser.error(
+            "--metric-name is for discovery only (use with --list-metric-ids). For export use --metric-id or --category."
+        )
 
     if args.limit is not None and not args.list_metric_ids:
         parser.error("--limit is only valid with --list-metric-ids.")
 
     if getattr(args, "scatter", False) and not getattr(args, "compare_metric_id", None):
         parser.error("--scatter requires --compare-metric-id.")
+
 
 def main(argv: list[str] | None = None) -> None:
     entry = Path(sys.argv[0]).name
@@ -272,13 +275,15 @@ def main(argv: list[str] | None = None) -> None:
         ran_action = True
 
     if args.list_metric_ids:
-        print(build_metric_id_listing(
-            data,
-            category=args.category,
-            metric_name=args.metric_name,
-            cpu_core=args.cpu_core,
-            limit=args.limit,
-        ))
+        print(
+            build_metric_id_listing(
+                data,
+                category=args.category,
+                metric_name=args.metric_name,
+                cpu_core=args.cpu_core,
+                limit=args.limit,
+            )
+        )
         ran_action = True
 
     if args.export_csv:

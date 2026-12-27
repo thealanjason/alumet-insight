@@ -27,12 +27,8 @@ from backend.metrics import (
 # Alumet energy-attribution configs typically pin CPU energy to RAPL package_total.
 RAPL_PACKAGE_TOTAL_LATE_ATTR = "domain=package_total"
 CPU_KIND_TOTAL_LATE_ATTR = "kind=total"
-PACKAGE_TOTAL_REGEX = re.compile(
-    rf"(?:^|,){re.escape(RAPL_PACKAGE_TOTAL_LATE_ATTR)}(?:$|,)"
-)
-KIND_TOTAL_REGEX = re.compile(
-    rf"(?:^|,){re.escape(CPU_KIND_TOTAL_LATE_ATTR)}(?:$|,)"
-)
+PACKAGE_TOTAL_REGEX = re.compile(rf"(?:^|,){re.escape(RAPL_PACKAGE_TOTAL_LATE_ATTR)}(?:$|,)")
+KIND_TOTAL_REGEX = re.compile(rf"(?:^|,){re.escape(CPU_KIND_TOTAL_LATE_ATTR)}(?:$|,)")
 
 
 def _attach_process_identity(df: pd.DataFrame) -> pd.DataFrame:
@@ -43,8 +39,7 @@ def _attach_process_identity(df: pd.DataFrame) -> pd.DataFrame:
     metric_ids = out["metric_id"].astype(str)
     parsed = {metric_id: MetricId.parse(metric_id) for metric_id in metric_ids.unique()}
     consumer_by_id = {
-        metric_id: identity.consumer if identity.is_process_consumer else None
-        for metric_id, identity in parsed.items()
+        metric_id: identity.consumer if identity.is_process_consumer else None for metric_id, identity in parsed.items()
     }
     late_by_id = {
         metric_id: identity.late_attributes if identity.is_process_consumer else None
@@ -176,8 +171,8 @@ def _select_attributed_cpu_rows(df_cpu: pd.DataFrame) -> pd.DataFrame:
     """
     Restrict attributed CPU energy to the RAPL package_total attribution slice.
 
-    Real Alumet configs attribute process CPU energy from `rapl_consumed_energy` with `domain=package_total`. 
-    Summing every CPU late_attribute would mix RAPL scopes. 
+    Real Alumet configs attribute process CPU energy from `rapl_consumed_energy` with `domain=package_total`.
+    Summing every CPU late_attribute would mix RAPL scopes.
     If package_total is absent:
     - a single late-attribute value (including empty) is accepted as unambiguous;
     - `kind=total` is preferred over user/system splits;
@@ -205,9 +200,7 @@ def _select_attributed_cpu_rows(df_cpu: pd.DataFrame) -> pd.DataFrame:
 
 
 def _union_timeline(frames: list[pd.DataFrame]) -> pd.DatetimeIndex:
-    return _union_datetime_index(
-        [frame["timestamp"] for frame in frames if frame is not None and not frame.empty]
-    )
+    return _union_datetime_index([frame["timestamp"] for frame in frames if frame is not None and not frame.empty])
 
 
 def _aligned_counterdiff(frames: list[pd.DataFrame]) -> pd.DataFrame:
@@ -515,18 +508,14 @@ def synthesize_attributed_power_total(df_processed: pd.DataFrame) -> pd.DataFram
         for (consumer, _metric_id), group in df_gpu.groupby(["consumer", "metric_id"], dropna=False, sort=False):
             if pd.isna(consumer):
                 continue
-            gpu_frames.setdefault(str(consumer), []).append(
-                group[["timestamp", "value", "interval_start"]]
-            )
+            gpu_frames.setdefault(str(consumer), []).append(group[["timestamp", "value", "interval_start"]])
 
     cpu_frames: dict[str, list[pd.DataFrame]] = {}
     if not df_cpu.empty:
         for (consumer, _metric_id), group in df_cpu.groupby(["consumer", "metric_id"], dropna=False, sort=False):
             if pd.isna(consumer):
                 continue
-            cpu_frames.setdefault(str(consumer), []).append(
-                group[["timestamp", "value", "interval_start"]]
-            )
+            cpu_frames.setdefault(str(consumer), []).append(group[["timestamp", "value", "interval_start"]])
 
     synthetic_parts: list[pd.DataFrame] = []
     for consumer, frames in sorted(gpu_frames.items()):
@@ -591,9 +580,7 @@ def synthesize_running_totals(df_processed: pd.DataFrame) -> pd.DataFrame:
 
     keep = _counterdiff_mask(observed["metric_id"])
     origin_col = "base_metric" if "base_metric" in observed.columns else "metric_id"
-    already_map = {
-        name: is_running_total_base_metric(str(name)) for name in observed[origin_col].dropna().unique()
-    }
+    already_map = {name: is_running_total_base_metric(str(name)) for name in observed[origin_col].dropna().unique()}
     already = observed[origin_col].map(already_map).fillna(False)
     subset = observed.loc[keep & ~already]
     if subset.empty:

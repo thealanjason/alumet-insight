@@ -6,10 +6,10 @@ import base64
 import re
 import tempfile
 import warnings
-import pandas as pd
-
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
+
+import pandas as pd
 
 ALLOWED_UPLOAD_SUFFIXES = {".csv", ".log", ".txt", ".toml"}
 
@@ -108,10 +108,7 @@ def save_upload_to_temp_dir(
         written += 1
 
     if written == 0:
-        raise ValueError(
-            "No supported files found in the upload. "
-            "Expected .csv, .log/.txt, and optionally .toml."
-        )
+        raise ValueError("No supported files found in the upload. Expected .csv, .log/.txt, and optionally .toml.")
     return target_dir, experiment_name
 
 
